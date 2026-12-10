@@ -1,0 +1,1341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Talking Baby Turtle 2D - American English (en-US)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: #0369a1;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    input, textarea {
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .ocean-bg {
+      background: radial-gradient(circle at 50% 24%, #38bdf8 0%, #0284c7 52%, #0369a1 100%);
+      position: relative;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .bubble {
+      position: absolute;
+      bottom: -50px;
+      border-radius: 9999px;
+      background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.65), rgba(255, 255, 255, 0.12));
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      pointer-events: none;
+      animation: floatUp linear infinite;
+    }
+
+    @keyframes floatUp {
+      0% {
+        transform: translateY(0) translateX(0) scale(0.85);
+        opacity: 0;
+      }
+      15% {
+        opacity: 0.7;
+      }
+      85% {
+        opacity: 0.55;
+      }
+      100% {
+        transform: translateY(-112vh) translateX(18px) scale(1.1);
+        opacity: 0;
+      }
+    }
+
+    .app-shell {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      max-width: 460px;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(12px, env(safe-area-inset-top)) 14px max(14px, env(safe-area-inset-bottom)) 14px;
+    }
+
+    .speech-bubble {
+      position: relative;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-radius: 24px;
+      box-shadow: 0 12px 28px -8px rgba(3, 105, 161, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.8);
+    }
+
+    .speech-bubble::after {
+      content: "";
+      position: absolute;
+      bottom: -11px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 0;
+      height: 0;
+      border-left: 12px solid transparent;
+      border-right: 12px solid transparent;
+      border-top: 12px solid rgba(255, 255, 255, 0.96);
+    }
+
+    .turtle-stage {
+      flex: 1;
+      min-height: 220px;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    #turtle-canvas {
+      width: 240px;
+      height: 250px;
+      min-width: 240px;
+      min-height: 250px;
+      max-width: 100%;
+      display: block;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .mic-pulse {
+      animation: micPulseRing 1.35s infinite;
+    }
+
+    @keyframes micPulseRing {
+      0% {
+        box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7);
+      }
+      70% {
+        box-shadow: 0 0 0 14px rgba(239, 68, 68, 0);
+      }
+      100% {
+        box-shadow: 0 0 0 0 rgba(239, 68, 68, 0);
+      }
+    }
+
+    .glass-pill {
+      background: rgba(12, 74, 110, 0.42);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+    }
+  </style>
+</head>
+<body>
+  <div id="ocean-bg" class="ocean-bg">
+    <div class="app-shell">
+      <!-- Top Bar: Minimal Status + Voice Gender Toggle + Icon-Only Speaker Test -->
+      <header class="flex flex-col gap-1.5 shrink-0">
+        <div class="flex items-center justify-between gap-2">
+          <div class="glass-pill rounded-full px-3 py-1.5 flex items-center gap-2 text-white text-xs font-medium shadow-sm">
+            <span id="status-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+            <span id="status-text">Ready (en-US)</span>
+          </div>
+
+          <div class="glass-pill rounded-full p-1 flex items-center gap-1 shadow-sm">
+            <button
+              id="btn-voice-male"
+              type="button"
+              onclick="setVoiceGender('male')"
+              class="px-3 py-1 rounded-full text-xs font-semibold transition-all flex items-center gap-1 text-white/80 hover:text-white"
+              title="American English Male Voice"
+            >
+              <span>♂</span>
+              <span>Male</span>
+            </button>
+            <button
+              id="btn-voice-female"
+              type="button"
+              onclick="setVoiceGender('female')"
+              class="px-3 py-1 rounded-full text-xs font-semibold transition-all flex items-center gap-1 bg-white text-sky-900 shadow"
+              title="American English Female Voice"
+            >
+              <span>♀</span>
+              <span>Female</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end">
+          <button
+            id="btn-sound-test"
+            type="button"
+            onclick="handleSoundTest()"
+            aria-label="Test sound and check silent switch"
+            title="Test sound"
+            class="w-9 h-9 rounded-full bg-amber-400 hover:bg-amber-300 active:scale-95 text-slate-900 shadow flex items-center justify-center transition"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/>
+            </svg>
+          </button>
+        </div>
+
+        <!-- iOS Silent Switch / Audio Alert Banner -->
+        <div
+          id="silent-mode-banner"
+          class="hidden rounded-2xl bg-amber-500/95 text-slate-950 px-3 py-2 text-[11px] leading-snug shadow-lg border border-amber-200 flex items-start justify-between gap-2"
+        >
+          <div class="font-medium">
+            <span class="font-bold">iPhone Silent Switch?</span> Flip the side switch to <span class="font-bold">Ring</span> (no red bar) or raise volume so the turtle can speak.
+          </div>
+          <div class="flex items-center gap-1 shrink-0">
+            <button
+              type="button"
+              onclick="handleSoundTest()"
+              class="px-2 py-0.5 rounded-lg bg-slate-900 text-amber-300 font-semibold text-[10px]"
+            >
+              Retry
+            </button>
+            <button
+              type="button"
+              onclick="dismissSilentBanner()"
+              aria-label="Dismiss"
+              class="px-1.5 py-0.5 rounded-lg bg-black/15 text-slate-950 font-bold text-[10px]"
+            >
+              ✕
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Speech Bubble + Tailless Cute Blue Baby Turtle -->
+      <main class="flex-1 flex flex-col items-center justify-center min-h-0 my-1">
+        <div class="mb-2 px-3 py-0.5 rounded-full bg-sky-950/35 text-sky-100 text-[11px] font-medium tracking-wide">
+          <span id="context-pill">Tap me to hear me talk!</span>
+        </div>
+
+        <div class="speech-bubble w-full max-w-[390px] px-4 py-3 text-center mb-2 shrink-0">
+          <div class="flex items-center justify-center gap-2">
+            <p id="speech-bubble-text" class="text-slate-800 font-bold text-base sm:text-lg leading-snug">
+              "Hey dude! Say something or tap my shell!"
+            </p>
+            <button
+              id="btn-replay"
+              type="button"
+              onclick="handleReplay()"
+              title="Replay last speech"
+              aria-label="Replay last speech"
+              class="shrink-0 w-8 h-8 rounded-full bg-sky-100 hover:bg-sky-200 active:scale-90 text-sky-700 flex items-center justify-center transition shadow-sm"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+                <path d="M3 3v5h5" />
+              </svg>
+            </button>
+          </div>
+          <p id="speech-meaning-sub" class="text-[11px] text-sky-700/85 font-medium mt-1 leading-tight">
+            Này bạn! Hãy nói gì đó hoặc chạm vào mai tớ nhé!
+          </p>
+        </div>
+
+        <div class="turtle-stage">
+          <canvas id="turtle-canvas" width="240" height="250"></canvas>
+        </div>
+
+        <div class="mt-1 px-3 py-1 rounded-full bg-sky-950/30 text-sky-100/90 text-[11px] flex items-center gap-1.5 shrink-0">
+          <span>👆</span>
+          <span>Tap my shell or head for a new word!</span>
+        </div>
+      </main>
+
+      <!-- Bottom Input Bar -->
+      <footer class="shrink-0">
+        <form
+          onsubmit="event.preventDefault(); handleSendText();"
+          class="bg-white/95 backdrop-blur-md rounded-full p-1.5 pl-4 shadow-xl flex items-center gap-2 border border-white"
+        >
+          <input
+            id="text-input"
+            name="phrase"
+            type="text"
+            inputmode="text"
+            placeholder="Type something for me to repeat..."
+            autocomplete="on"
+            autocorrect="on"
+            spellcheck="true"
+            autocapitalize="sentences"
+            enterkeyhint="send"
+            class="flex-1 bg-transparent text-slate-800 placeholder-slate-400 text-sm focus:outline-none min-w-0"
+          />
+          <button
+            id="btn-send"
+            type="submit"
+            aria-label="Send text"
+            class="w-10 h-10 rounded-full bg-sky-500 hover:bg-sky-600 active:scale-95 text-white flex items-center justify-center transition shrink-0 shadow"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M3.478 2.405a.75.75 0 00-.926.94l2.432 7.905H13.5a.75.75 0 010 1.5H4.984l-2.432 7.905a.75.75 0 00.926.94 60.519 60.519 0 0018.445-8.986.75.75 0 000-1.218A60.517 60.517 0 003.478 2.405z" />
+            </svg>
+          </button>
+          <button
+            id="btn-mic"
+            type="button"
+            onclick="toggleListening()"
+            aria-label="Speak with microphone"
+            class="w-10 h-10 rounded-full bg-amber-500 hover:bg-amber-600 active:scale-95 text-white flex items-center justify-center transition shrink-0 shadow"
+          >
+            <svg id="mic-icon" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 14a3 3 0 003-3V6a3 3 0 10-6 0v5a3 3 0 003 3zm5-3a1 1 0 10-2 0 3 3 0 11-6 0 1 1 0 10-2 0 5 5 0 004 4.9V19H9a1 1 0 100 2h6a1 1 0 100-2h-2v-3.1A5 5 0 0017 11z" />
+            </svg>
+          </button>
+        </form>
+      </footer>
+    </div>
+  </div>
+
+  <script>
+    const PHRASE_CACHE_KEY = "turtle_en_vi_phrase_cache_v2";
+    const VOCAB_QUEUE_TARGET = 6;
+
+    const BUILTIN_VI_MAP = {
+      "hey dude! say something or tap my shell!": "Này bạn! Hãy nói gì đó hoặc chạm vào mai tớ nhé!",
+      "hey buddy! how does this voice sound?": "Này bạn ơi! Giọng này nghe thế nào?",
+      "sound check! can you hear me clearly?": "Kiểm tra âm thanh! Bạn nghe rõ tớ nói không?",
+      "i'm so sorry": "Tớ xin lỗi nhiều nhé",
+      "so sorry": "Xin lỗi nhé",
+      "sorry": "Xin lỗi",
+      "hello": "Xin chào",
+      "hi": "Chào bạn",
+      "hey": "Này bạn",
+      "good morning": "Chào buổi sáng",
+      "good afternoon": "Chào buổi chiều",
+      "good evening": "Chào buổi tối",
+      "good night": "Chúc ngủ ngon",
+      "how are you": "Bạn khỏe không",
+      "how are you doing": "Dạo này bạn sao rồi",
+      "what's up": "Có chuyện gì thế",
+      "what's up buddy": "Có chuyện gì vậy bạn ơi",
+      "thank you": "Cảm ơn bạn",
+      "thanks": "Cảm ơn nhé",
+      "you're welcome": "Không có gì đâu",
+      "please": "Làm ơn / Vui lòng",
+      "yes": "Vâng / Đúng rồi",
+      "no": "Không",
+      "okay": "Được thôi",
+      "ok": "Ổn luôn",
+      "awesome": "Tuyệt vời",
+      "cool": "Ngầu / Hay đấy",
+      "great": "Tuyệt lắm",
+      "nice": "Hay / Đẹp đấy",
+      "fun": "Vui nhộn",
+      "happy": "Vui vẻ",
+      "love": "Yêu thích",
+      "i love you": "Tớ quý bạn lắm",
+      "see you later": "Hẹn gặp lại sau nhé",
+      "bye": "Tạm biệt",
+      "goodbye": "Tạm biệt nhé",
+      "help me": "Giúp tớ với",
+      "let's go": "Đi thôi nào",
+      "fish": "con cá",
+      "ocean": "đại dương",
+      "water": "nước",
+      "wave": "con sóng",
+      "snack": "đồ ăn vặt",
+      "breeze": "làn gió nhẹ",
+      "buddy": "người bạn nhỏ",
+      "splash": "tiếng nước bắn tung tóe",
+      "cozy": "ấm cúng, dễ chịu",
+      "chill": "thư giãn, mát mẻ",
+      "spark": "tia sáng, nguồn cảm hứng",
+      "sunset": "hoàng hôn",
+      "adventure": "chuyến phiêu lưu",
+      "coral": "san hô",
+      "curious": "tò mò",
+      "giggle": "cười khúc khích",
+      "sunny": "nắng ấm",
+      "star": "ngôi sao",
+      "shell": "cái mai",
+      "friend": "người bạn",
+      "dream": "giấc mơ",
+      "magic": "phép màu",
+      "smile": "nụ cười",
+      "jump": "nhảy lên",
+      "swim": "bơi lội",
+      "cloud": "đám mây",
+      "rain": "cơn mưa",
+      "rainbow": "cầu vồng",
+      "island": "hòn đảo",
+      "treasure": "kho báu",
+      "whisper": "thì thầm",
+      "echo": "tiếng vang",
+      "brave": "dũng cảm",
+      "kind": "tốt bụng",
+      "gentle": "nhẹ nhàng",
+      "bright": "sáng sủa, thông minh",
+      "wonder": "điều kỳ diệu"
+    };
+
+    const FALLBACK_VOCAB_BANK = [
+      { word: "Fish", meaningVi: "con cá" },
+      { word: "Ocean", meaningVi: "đại dương" },
+      { word: "Wave", meaningVi: "con sóng" },
+      { word: "Snack", meaningVi: "đồ ăn vặt" },
+      { word: "Breeze", meaningVi: "làn gió nhẹ" },
+      { word: "Buddy", meaningVi: "người bạn nhỏ" },
+      { word: "Splash", meaningVi: "tiếng nước bắn tung tóe" },
+      { word: "Cozy", meaningVi: "ấm cúng, dễ chịu" },
+      { word: "Chill", meaningVi: "thư giãn, mát mẻ" },
+      { word: "Spark", meaningVi: "tia sáng, nguồn cảm hứng" },
+      { word: "Sunset", meaningVi: "hoàng hôn" },
+      { word: "Adventure", meaningVi: "chuyến phiêu lưu" },
+      { word: "Coral", meaningVi: "san hô" },
+      { word: "Curious", meaningVi: "tò mò" },
+      { word: "Giggle", meaningVi: "cười khúc khích" },
+      { word: "Sunny", meaningVi: "nắng ấm" },
+      { word: "Rainbow", meaningVi: "cầu vồng" },
+      { word: "Treasure", meaningVi: "kho báu" }
+    ];
+
+    const state = {
+      gender: "female",
+      voices: [],
+      isSpeaking: false,
+      isListening: false,
+      mouthOpenAmount: 0,
+      blinkTimer: 0,
+      isBlinking: false,
+      mood: "happy",
+      blush: false,
+      bouncePhase: 0,
+      listenTiltAmount: 0,
+      wavePhase: 0,
+      pendingSpeakTimer: null,
+      translationRequestId: 0,
+      lastSpokenRecord: {
+        text: "Hey dude! Say something or tap my shell!",
+        meaningVi: "Này bạn! Hãy nói gì đó hoặc chạm vào mai tớ nhé!",
+        mood: "happy",
+        contextLabel: "Tap me to hear me talk!",
+        wrapQuotes: true,
+        blush: false,
+        statusLabel: "Speaking..."
+      }
+    };
+
+    let phraseCache = {};
+    try {
+      phraseCache = JSON.parse(localStorage.getItem(PHRASE_CACHE_KEY) || "{}");
+    } catch (_) {
+      phraseCache = {};
+    }
+
+    let prefetchedVocabQueue = [];
+    let isRefillingQueue = false;
+    let audioCtx = null;
+
+    const els = {
+      statusDot: document.getElementById("status-dot"),
+      statusText: document.getElementById("status-text"),
+      btnVoiceMale: document.getElementById("btn-voice-male"),
+      btnVoiceFemale: document.getElementById("btn-voice-female"),
+      silentModeBanner: document.getElementById("silent-mode-banner"),
+      contextPill: document.getElementById("context-pill"),
+      speechBubbleText: document.getElementById("speech-bubble-text"),
+      speechMeaningSub: document.getElementById("speech-meaning-sub"),
+      btnReplay: document.getElementById("btn-replay"),
+      textInput: document.getElementById("text-input"),
+      btnMic: document.getElementById("btn-mic"),
+      canvas: document.getElementById("turtle-canvas")
+    };
+
+    const ctx = els.canvas.getContext("2d");
+
+    function savePhraseCache() {
+      try {
+        localStorage.setItem(PHRASE_CACHE_KEY, JSON.stringify(phraseCache));
+      } catch (_) {}
+    }
+
+    function normalizePhraseKey(text) {
+      return String(text || "")
+        .toLowerCase()
+        .replace(/[“”"'.!?,;:]+/g, "")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
+    function extractVocabularyTarget(rawText) {
+      const match = String(rawText || "").match(/^Let's say:\s*"([^"]+)"/i);
+      return match ? match[1].trim() : null;
+    }
+
+    function setStatus(text, dotClass = "bg-emerald-400") {
+      if (text) els.statusText.textContent = text;
+      els.statusDot.className = `w-2.5 h-2.5 rounded-full ${dotClass}`;
+    }
+
+    function unlockIOSAudio() {
+      try {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioContextClass) {
+          if (!audioCtx) audioCtx = new AudioContextClass();
+          if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          gain.gain.value = 0.0001;
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + 0.02);
+        }
+      } catch (_) {}
+    }
+
+    function showSilentModeBanner() {
+      els.silentModeBanner.classList.remove("hidden");
+    }
+
+    function hideSilentModeBanner() {
+      els.silentModeBanner.classList.add("hidden");
+    }
+
+    function dismissSilentBanner() {
+      hideSilentModeBanner();
+    }
+
+    async function checkIOSSilentMode() {
+      const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+        (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+      if (!isIOS) {
+        hideSilentModeBanner();
+        return false;
+      }
+      try {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return false;
+        if (!audioCtx) audioCtx = new AudioContextClass();
+        if (audioCtx.state === "suspended") await audioCtx.resume().catch(() => {});
+        const buffer = audioCtx.createBuffer(1, audioCtx.sampleRate * 0.12, audioCtx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < data.length; i++) {
+          data[i] = Math.sin((2 * Math.PI * 660 * i) / audioCtx.sampleRate) * 0.0015;
+        }
+        const src = audioCtx.createBufferSource();
+        src.buffer = buffer;
+        src.connect(audioCtx.destination);
+        const t0 = performance.now();
+        src.start();
+        await new Promise((r) => setTimeout(r, 150));
+        const elapsed = performance.now() - t0;
+        if (elapsed > 260) {
+          showSilentModeBanner();
+          return true;
+        }
+        return false;
+      } catch (_) {
+        return false;
+      }
+    }
+
+    const BLOCKED_ROBOTIC_PATTERNS = [
+      /\beddy\b/i, /\breed\b/i, /\brocko\b/i, /\bgrandpa\b/i, /\bgrandma\b/i,
+      /\bsandy\b/i, /\bshelley\b/i, /\bflo\b/i, /\bfred\b/i, /\balbert\b/i,
+      /\bralph\b/i, /\bjunior\b/i, /\bbruce\b/i, /\bagnes\b/i, /\bkathy\b/i,
+      /\bvicki\b/i, /\bvictoria\b/i, /\beloquence\b/i, /espeak/i, /robot/i, /zarvox/i
+    ];
+
+    function isRoboticVoice(voice) {
+      const label = `${voice?.name || ""} ${voice?.voiceURI || ""}`;
+      return BLOCKED_ROBOTIC_PATTERNS.some((re) => re.test(label));
+    }
+
+    function refreshVoices() {
+      if (!("speechSynthesis" in window)) return [];
+      const list = window.speechSynthesis.getVoices() || [];
+      if (list.length > 0) state.voices = list;
+      return state.voices;
+    }
+
+    function pickAmericanVoice(gender) {
+      const all = refreshVoices();
+      const enVoices = all.filter((v) => /^en([-_][A-Z]{2})?$/i.test(v.lang || ""));
+      const cleanEn = enVoices.filter((v) => !isRoboticVoice(v));
+      const pool = cleanEn.length > 0 ? cleanEn : (enVoices.length > 0 ? enVoices : all);
+
+      const isUS = (v) => /en[-_]US/i.test(v.lang || "");
+      const scoreVoice = (v, preferMale) => {
+        let s = 0;
+        const n = `${v.name || ""} ${v.voiceURI || ""}`;
+        if (isUS(v)) s += 30;
+        if (/enhanced|premium|natural|neural/i.test(n)) s += 20;
+        if (preferMale) {
+          if (/\b(aaron|evan|nathan|tom|alex|daniel|guy|christopher|ryan)\b/i.test(n)) s += 45;
+          if (/\bmale\b/i.test(n)) s += 20;
+          if (/\b(samantha|ava|allison|susan|zira|jenny|aria|joelle|noelle|female)\b/i.test(n)) s -= 25;
+        } else {
+          if (/\b(samantha|ava|allison|susan|jenny|aria|zira|joelle|noelle)\b/i.test(n)) s += 45;
+          if (/\bfemale\b/i.test(n)) s += 20;
+          if (/\b(aaron|evan|nathan|tom|alex|daniel|guy|male)\b/i.test(n)) s -= 25;
+        }
+        return s;
+      };
+
+      const preferMale = gender === "male";
+      const sorted = [...pool].sort((a, b) => scoreVoice(b, preferMale) - scoreVoice(a, preferMale));
+      const chosen = sorted[0] || null;
+      const hasDedicatedMale = preferMale && chosen && /\b(aaron|evan|nathan|tom|alex|daniel|guy|christopher|ryan|male)\b/i.test(`${chosen.name} ${chosen.voiceURI}`);
+
+      if (preferMale) {
+        return {
+          voice: chosen,
+          pitch: hasDedicatedMale ? 0.96 : 0.78,
+          rate: hasDedicatedMale ? 0.96 : 0.88
+        };
+      }
+      return {
+        voice: chosen,
+        pitch: 1.06,
+        rate: 0.96
+      };
+    }
+
+    function setVoiceGender(gender, shouldAnnounce = true) {
+      state.gender = gender === "male" ? "male" : "female";
+      unlockIOSAudio();
+      refreshVoices();
+
+      if (state.gender === "male") {
+        els.btnVoiceMale.className = "px-3 py-1 rounded-full text-xs font-semibold transition-all flex items-center gap-1 bg-white text-sky-900 shadow";
+        els.btnVoiceFemale.className = "px-3 py-1 rounded-full text-xs font-semibold transition-all flex items-center gap-1 text-white/80 hover:text-white";
+      } else {
+        els.btnVoiceFemale.className = "px-3 py-1 rounded-full text-xs font-semibold transition-all flex items-center gap-1 bg-white text-sky-900 shadow";
+        els.btnVoiceMale.className = "px-3 py-1 rounded-full text-xs font-semibold transition-all flex items-center gap-1 text-white/80 hover:text-white";
+      }
+
+      if (shouldAnnounce && !state.isListening) {
+        speakText("Hey buddy! How does this voice sound?", {
+          mood: state.gender === "male" ? "wink" : "happy",
+          contextLabel: "Tap me to hear me talk!",
+          wrapQuotes: false,
+          blush: false,
+          statusLabel: "Speaking..."
+        });
+      }
+    }
+
+    function handleSoundTest() {
+      unlockIOSAudio();
+      refreshVoices();
+      checkIOSSilentMode();
+      speakText("Sound check! Can you hear me clearly?", {
+        mood: "happy",
+        contextLabel: "Tap me to hear me talk!",
+        wrapQuotes: false,
+        blush: false,
+        statusLabel: "Speaking..."
+      });
+    }
+
+    function fetchWithTimeout(url, timeoutMs = 2500) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      return fetch(url, { signal: controller.signal }).finally(() => clearTimeout(timer));
+    }
+
+    async function translateEnglishToVietnamese(rawEnglishText) {
+      const clean = String(rawEnglishText || "").trim();
+      if (!clean) return "";
+
+      const vocabWord = extractVocabularyTarget(clean);
+      const targetForTranslation = vocabWord || clean;
+      const normKey = normalizePhraseKey(targetForTranslation);
+
+      if (phraseCache[normKey]) {
+        return vocabWord ? `${vocabWord}: ${phraseCache[normKey]}` : phraseCache[normKey];
+      }
+      if (BUILTIN_VI_MAP[normKey]) {
+        phraseCache[normKey] = BUILTIN_VI_MAP[normKey];
+        savePhraseCache();
+        return vocabWord ? `${vocabWord}: ${BUILTIN_VI_MAP[normKey]}` : BUILTIN_VI_MAP[normKey];
+      }
+
+      try {
+        const gUrl = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=vi&dt=t&q=${encodeURIComponent(targetForTranslation)}`;
+        const res = await fetchWithTimeout(gUrl, 2500);
+        if (res.ok) {
+          const data = await res.json();
+          const translated = Array.isArray(data?.[0])
+            ? data[0].map((part) => (Array.isArray(part) ? part[0] || "" : "")).join("").trim()
+            : "";
+          if (translated && translated.toLowerCase() !== targetForTranslation.toLowerCase()) {
+            phraseCache[normKey] = translated;
+            savePhraseCache();
+            return vocabWord ? `${vocabWord}: ${translated}` : translated;
+          }
+        }
+      } catch (_) {}
+
+      try {
+        const mUrl = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(targetForTranslation)}&langpair=en|vi`;
+        const res = await fetchWithTimeout(mUrl, 2500);
+        if (res.ok) {
+          const data = await res.json();
+          const translated = String(data?.responseData?.translatedText || "").trim();
+          if (translated && !/MYMEMORY WARNING/i.test(translated) && translated.toLowerCase() !== targetForTranslation.toLowerCase()) {
+            phraseCache[normKey] = translated;
+            savePhraseCache();
+            return vocabWord ? `${vocabWord}: ${translated}` : translated;
+          }
+        }
+      } catch (_) {}
+
+      const fallbackMeaning = `Nghĩa tiếng Anh: "${targetForTranslation}"`;
+      return vocabWord ? `${vocabWord} (${fallbackMeaning})` : fallbackMeaning;
+    }
+
+    async function fetchRandomEnglishWordOnline() {
+      try {
+        const res = await fetchWithTimeout("https://random-word-api.herokuapp.com/word?number=12", 2200);
+        if (res.ok) {
+          const list = await res.json();
+          if (Array.isArray(list)) {
+            const valid = list.find((w) => typeof w === "string" && /^[a-zA-Z]{3,8}$/.test(w));
+            if (valid) {
+              return valid.charAt(0).toUpperCase() + valid.slice(1).toLowerCase();
+            }
+          }
+        }
+      } catch (_) {}
+
+      const pick = FALLBACK_VOCAB_BANK[Math.floor(Math.random() * FALLBACK_VOCAB_BANK.length)];
+      return pick.word;
+    }
+
+    async function refillVocabQueue() {
+      if (isRefillingQueue) return;
+      isRefillingQueue = true;
+      try {
+        while (prefetchedVocabQueue.length < VOCAB_QUEUE_TARGET) {
+          const word = await fetchRandomEnglishWordOnline();
+          const spokenText = `Let's say: "${word}"`;
+          const meaningVi = await translateEnglishToVietnamese(spokenText);
+          const moods = ["happy", "wink", "surprised"];
+          const mood = moods[Math.floor(Math.random() * moods.length)];
+          prefetchedVocabQueue.push({
+            text: spokenText,
+            meaningVi,
+            mood,
+            wrapQuotes: false,
+            blush: Math.random() < 0.35
+          });
+        }
+      } finally {
+        isRefillingQueue = false;
+      }
+    }
+
+    function applyExpression(mood, blush) {
+      state.mood = mood || "happy";
+      state.blush = Boolean(blush);
+    }
+
+    function speakText(rawText, options = {}) {
+      const cleanText = String(rawText || "").trim();
+      if (!cleanText) return;
+
+      unlockIOSAudio();
+      refreshVoices();
+
+      const mood = options.mood || "happy";
+      const contextLabel = options.contextLabel || "Tap me to hear me talk!";
+      const wrapQuotes = options.wrapQuotes !== undefined ? options.wrapQuotes : true;
+      const blush = options.blush !== undefined ? options.blush : false;
+      const statusLabel = options.statusLabel || "Speaking...";
+      const precomputedMeaning = options.meaningVi;
+
+      if (state.pendingSpeakTimer) {
+        clearTimeout(state.pendingSpeakTimer);
+        state.pendingSpeakTimer = null;
+      }
+
+      if ("speechSynthesis" in window) {
+        try {
+          window.speechSynthesis.cancel();
+          if (window.speechSynthesis.paused) window.speechSynthesis.resume();
+        } catch (_) {}
+      }
+
+      const reqId = ++state.translationRequestId;
+      els.contextPill.textContent = contextLabel;
+      els.speechBubbleText.textContent = wrapQuotes ? `"${cleanText}"` : cleanText;
+
+      const knownKey = normalizePhraseKey(extractVocabularyTarget(cleanText) || cleanText);
+      const immediateMeaning = precomputedMeaning ||
+        (phraseCache[knownKey]
+          ? (extractVocabularyTarget(cleanText) ? `${extractVocabularyTarget(cleanText)}: ${phraseCache[knownKey]}` : phraseCache[knownKey])
+          : (BUILTIN_VI_MAP[knownKey]
+            ? (extractVocabularyTarget(cleanText) ? `${extractVocabularyTarget(cleanText)}: ${BUILTIN_VI_MAP[knownKey]}` : BUILTIN_VI_MAP[knownKey])
+            : "Đang dịch nghĩa tiếng Việt..."));
+
+      els.speechMeaningSub.textContent = immediateMeaning;
+
+      state.lastSpokenRecord = {
+        text: cleanText,
+        meaningVi: immediateMeaning,
+        mood,
+        contextLabel,
+        wrapQuotes,
+        blush,
+        statusLabel
+      };
+
+      applyExpression(mood, blush);
+      setStatus(statusLabel, "bg-amber-400");
+
+      if (!precomputedMeaning && !phraseCache[knownKey] && !BUILTIN_VI_MAP[knownKey]) {
+        translateEnglishToVietnamese(cleanText).then((vi) => {
+          if (reqId !== state.translationRequestId) return;
+          els.speechMeaningSub.textContent = vi;
+          state.lastSpokenRecord.meaningVi = vi;
+        });
+      }
+
+      if (!("speechSynthesis" in window)) {
+        state.isSpeaking = true;
+        setTimeout(() => {
+          state.isSpeaking = false;
+          state.mouthOpenAmount = 0;
+          setStatus("Ready (en-US)", "bg-emerald-400");
+        }, 1200);
+        return;
+      }
+
+      const { voice, pitch, rate } = pickAmericanVoice(state.gender);
+      const utterance = new SpeechSynthesisUtterance(cleanText);
+      utterance.lang = "en-US";
+      if (voice) utterance.voice = voice;
+      utterance.pitch = pitch;
+      utterance.rate = rate;
+      utterance.volume = 1.0;
+
+      window._activeTurtleUtterance = utterance;
+
+      let finished = false;
+      const finishSpeech = (failed = false) => {
+        if (finished) return;
+        finished = true;
+        clearTimeout(safetyTimer);
+        state.isSpeaking = false;
+        state.mouthOpenAmount = 0;
+        window._activeTurtleUtterance = null;
+        if (failed) {
+          checkIOSSilentMode();
+          setStatus("Check sound / switch", "bg-amber-400");
+        } else {
+          hideSilentModeBanner();
+          setStatus("Ready (en-US)", "bg-emerald-400");
+        }
+      };
+
+      const approxMs = Math.max(1300, Math.min(6500, cleanText.length * 75 + 700));
+      const safetyTimer = setTimeout(() => finishSpeech(false), approxMs);
+
+      utterance.onstart = () => {
+        state.isSpeaking = true;
+        hideSilentModeBanner();
+        setStatus(statusLabel, "bg-amber-400");
+      };
+      utterance.onend = () => finishSpeech(false);
+      utterance.onerror = (e) => {
+        if (e && e.error === "interrupted") {
+          finishSpeech(false);
+        } else {
+          finishSpeech(true);
+        }
+      };
+
+      try {
+        window.speechSynthesis.speak(utterance);
+        state.isSpeaking = true;
+      } catch (_) {
+        finishSpeech(true);
+      }
+    }
+
+    function handleReplay() {
+      unlockIOSAudio();
+      if (state.isListening) return;
+      const rec = state.lastSpokenRecord;
+      if (!rec || !rec.text) return;
+      speakText(rec.text, {
+        mood: rec.mood,
+        contextLabel: rec.contextLabel,
+        wrapQuotes: rec.wrapQuotes,
+        blush: rec.blush,
+        statusLabel: "Replaying...",
+        meaningVi: rec.meaningVi
+      });
+    }
+
+    function handleSendText() {
+      unlockIOSAudio();
+      const raw = els.textInput.value.trim();
+      if (!raw) return;
+      els.textInput.value = "";
+      speakText(raw, {
+        mood: "happy",
+        contextLabel: "Mimicking your exact words",
+        wrapQuotes: true,
+        blush: false,
+        statusLabel: "Speaking..."
+      });
+    }
+
+    els.textInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        handleSendText();
+      }
+    });
+
+    function handleTurtleTap() {
+      unlockIOSAudio();
+      if (state.isListening) return;
+
+      if (prefetchedVocabQueue.length > 0) {
+        const nextItem = prefetchedVocabQueue.shift();
+        speakText(nextItem.text, {
+          mood: nextItem.mood,
+          contextLabel: "New American English word!",
+          wrapQuotes: false,
+          blush: nextItem.blush,
+          statusLabel: "Speaking...",
+          meaningVi: nextItem.meaningVi
+        });
+        refillVocabQueue();
+        return;
+      }
+
+      const fallbackItem = FALLBACK_VOCAB_BANK[Math.floor(Math.random() * FALLBACK_VOCAB_BANK.length)];
+      const spoken = `Let's say: "${fallbackItem.word}"`;
+      speakText(spoken, {
+        mood: "happy",
+        contextLabel: "New American English word!",
+        wrapQuotes: false,
+        blush: false,
+        statusLabel: "Speaking...",
+        meaningVi: `${fallbackItem.word}: ${fallbackItem.meaningVi}`
+      });
+      refillVocabQueue();
+    }
+
+    els.canvas.addEventListener("click", handleTurtleTap);
+
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let recognition = null;
+
+    if (SpeechRecognition) {
+      recognition = new SpeechRecognition();
+      recognition.lang = "en-US";
+      recognition.interimResults = false;
+      recognition.maxAlternatives = 1;
+
+      recognition.onstart = () => {
+        state.isListening = true;
+        state.isSpeaking = false;
+        state.mouthOpenAmount = 0;
+        els.btnMic.classList.add("mic-pulse", "bg-rose-500");
+        els.btnMic.classList.remove("bg-amber-500");
+        els.contextPill.textContent = "Listening closely...";
+        els.speechBubbleText.textContent = "I'm listening! Speak in English...";
+        els.speechMeaningSub.textContent = "Bé rùa đang nghiêng đầu lắng nghe bạn nói...";
+        setStatus("Listening (en-US)", "bg-rose-400");
+      };
+
+      recognition.onresult = (event) => {
+        const transcript = event.results?.[0]?.[0]?.transcript?.trim() || "";
+        state.isListening = false;
+        els.btnMic.classList.remove("mic-pulse", "bg-rose-500");
+        els.btnMic.classList.add("bg-amber-500");
+        if (transcript) {
+          speakText(transcript, {
+            mood: "happy",
+            contextLabel: "Mimicking your exact words",
+            wrapQuotes: true,
+            blush: false,
+            statusLabel: "Speaking..."
+          });
+        } else {
+          setStatus("Ready (en-US)", "bg-emerald-400");
+          els.contextPill.textContent = "Tap me to hear me talk!";
+        }
+      };
+
+      recognition.onerror = () => {
+        state.isListening = false;
+        els.btnMic.classList.remove("mic-pulse", "bg-rose-500");
+        els.btnMic.classList.add("bg-amber-500");
+        setStatus("Ready (en-US)", "bg-emerald-400");
+        els.contextPill.textContent = "Tap me to hear me talk!";
+        els.speechBubbleText.textContent = `"Didn't catch that! Try typing or tapping me."`;
+        els.speechMeaningSub.textContent = "Tớ chưa nghe rõ! Hãy gõ chữ hoặc chạm vào tớ nhé.";
+      };
+
+      recognition.onend = () => {
+        if (state.isListening) {
+          state.isListening = false;
+          els.btnMic.classList.remove("mic-pulse", "bg-rose-500");
+          els.btnMic.classList.add("bg-amber-500");
+          setStatus("Ready (en-US)", "bg-emerald-400");
+        }
+      };
+    }
+
+    function toggleListening() {
+      unlockIOSAudio();
+      if (!recognition) {
+        els.speechBubbleText.textContent = `"Voice input isn't supported here — type below!"`;
+        els.speechMeaningSub.textContent = "Trình duyệt chưa hỗ trợ micro, bạn hãy gõ vào ô bên dưới nhé.";
+        return;
+      }
+      if (state.isListening) {
+        try { recognition.stop(); } catch (_) {}
+      } else {
+        try {
+          if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+          recognition.start();
+        } catch (_) {}
+      }
+    }
+
+    // Tailless cute blue baby turtle canvas rendering (center x = 120)
+    function drawCuteBlueTurtle(timeSec) {
+      ctx.clearRect(0, 0, els.canvas.width, els.canvas.height);
+
+      const cx = 120;
+      const baseY = 196 + Math.sin(state.bouncePhase) * 3.5;
+
+      ctx.save();
+      ctx.fillStyle = "rgba(12, 74, 110, 0.32)";
+      ctx.beginPath();
+      ctx.ellipse(cx, 226, 48, 9, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      const drawLeg = (side) => {
+        ctx.save();
+        ctx.translate(cx + side * 34, baseY + 6);
+        ctx.scale(side, 1);
+
+        const legGrad = ctx.createLinearGradient(-16, -12, 18, 22);
+        legGrad.addColorStop(0, "#67e8f9");
+        legGrad.addColorStop(0.55, "#38bdf8");
+        legGrad.addColorStop(1, "#0284c7");
+
+        ctx.fillStyle = legGrad;
+        ctx.strokeStyle = "#0369a1";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(-12, -10);
+        ctx.bezierCurveTo(10, -14, 22, 2, 18, 18);
+        ctx.lineTo(-14, 19);
+        ctx.bezierCurveTo(-18, 8, -16, -2, -12, -10);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = "#bae6fd";
+        for (let t = -1; t <= 1; t++) {
+          ctx.beginPath();
+          ctx.arc(t * 7.5 + 2, 18.5, 3.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      };
+
+      drawLeg(-1);
+      drawLeg(1);
+
+      ctx.save();
+      ctx.translate(cx, baseY - 12);
+
+      ctx.fillStyle = "#cbd5e1";
+      ctx.strokeStyle = "#0369a1";
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 44, 38, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      const bellyGrad = ctx.createRadialGradient(-8, -10, 4, 0, 2, 38);
+      bellyGrad.addColorStop(0, "#fef9c3");
+      bellyGrad.addColorStop(0.7, "#fde68a");
+      bellyGrad.addColorStop(1, "#f59e0b");
+
+      ctx.fillStyle = bellyGrad;
+      ctx.strokeStyle = "#b45309";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(0, 2, 35, 30, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.strokeStyle = "rgba(146, 64, 14, 0.35)";
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(-12, -26);
+      ctx.lineTo(-12, 30);
+      ctx.moveTo(12, -26);
+      ctx.lineTo(12, 30);
+      ctx.moveTo(-33, 2);
+      ctx.lineTo(33, 2);
+      ctx.stroke();
+      ctx.restore();
+
+      const drawArm = (side) => {
+        ctx.save();
+        const isListeningArm = state.isListening && side === 1;
+        const armX = cx + side * 38;
+        const armY = baseY - 22;
+
+        ctx.translate(armX, armY);
+        ctx.scale(side, 1);
+
+        if (isListeningArm) {
+          ctx.rotate(-0.95 + Math.sin(state.wavePhase * 1.4) * 0.08);
+        } else {
+          const idleWave = Math.sin(timeSec * 2.2 + (side < 0 ? 0 : 1.1)) * 0.08;
+          ctx.rotate(-0.28 + idleWave);
+        }
+
+        const armGrad = ctx.createLinearGradient(-6, -10, 28, 12);
+        armGrad.addColorStop(0, "#67e8f9");
+        armGrad.addColorStop(0.6, "#38bdf8");
+        armGrad.addColorStop(1, "#0284c7");
+
+        ctx.fillStyle = armGrad;
+        ctx.strokeStyle = "#0369a1";
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(-6, -9);
+        ctx.lineTo(24, -13);
+        ctx.lineTo(31, -6);
+        ctx.lineTo(25, -2);
+        ctx.lineTo(32, 2);
+        ctx.lineTo(25, 7);
+        ctx.lineTo(30, 12);
+        ctx.lineTo(20, 14);
+        ctx.lineTo(-6, 9);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      };
+
+      drawArm(-1);
+      drawArm(1);
+
+      ctx.save();
+      const headX = cx + state.listenTiltAmount * 6;
+      const headY = baseY - 62 - Math.abs(state.listenTiltAmount) * 3;
+      ctx.translate(headX, headY);
+      ctx.rotate(state.listenTiltAmount * 0.34);
+
+      const headGrad = ctx.createRadialGradient(-12, -16, 6, 0, 0, 42);
+      headGrad.addColorStop(0, "#7dd3fc");
+      headGrad.addColorStop(0.55, "#38bdf8");
+      headGrad.addColorStop(1, "#0284c7");
+
+      ctx.fillStyle = headGrad;
+      ctx.strokeStyle = "#0369a1";
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 38, 35, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "rgba(255, 255, 255, 0.45)";
+      ctx.beginPath();
+      ctx.ellipse(-10, -20, 11, 5.5, -0.35, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (state.blush) {
+        ctx.fillStyle = "rgba(251, 113, 133, 0.55)";
+        ctx.beginPath();
+        ctx.ellipse(-22, 7, 7, 4.5, 0, 0, Math.PI * 2);
+        ctx.ellipse(22, 7, 7, 4.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      const drawEye = (side) => {
+        const ex = side * 14;
+        const ey = -4;
+        ctx.save();
+        ctx.translate(ex, ey);
+
+        if (state.isBlinking || (state.mood === "wink" && side === 1)) {
+          ctx.strokeStyle = "#0f172a";
+          ctx.lineWidth = 2.6;
+          ctx.lineCap = "round";
+          ctx.beginPath();
+          ctx.moveTo(-7, 0);
+          ctx.quadraticCurveTo(0, 4, 7, 0);
+          ctx.stroke();
+        } else {
+          ctx.fillStyle = "#ffffff";
+          ctx.strokeStyle = "#0f172a";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 8.5, 10.5, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = "#450a0a";
+          ctx.beginPath();
+          ctx.ellipse(side * 1, 1, 5.5, 7.2, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = "#ffffff";
+          ctx.beginPath();
+          ctx.arc(side * 1 - 2, -2.5, 2.4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.strokeStyle = "#0369a1";
+        ctx.lineWidth = 2.2;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        if (state.mood === "surprised") {
+          ctx.arc(0, -11, 6, Math.PI * 1.15, Math.PI * 1.85);
+        } else {
+          ctx.moveTo(-6, -12);
+          ctx.lineTo(6, -10);
+        }
+        ctx.stroke();
+
+        ctx.restore();
+      };
+
+      drawEye(-1);
+      drawEye(1);
+
+      ctx.fillStyle = "#0369a1";
+      ctx.beginPath();
+      ctx.arc(-3.5, 5.5, 1.4, 0, Math.PI * 2);
+      ctx.arc(3.5, 5.5, 1.4, 0, Math.PI * 2);
+      ctx.fill();
+
+      const openAmt = state.isSpeaking ? Math.max(0.15, state.mouthOpenAmount) : 0;
+      ctx.strokeStyle = "#0f172a";
+      ctx.lineWidth = 2.4;
+      ctx.lineCap = "round";
+      if (openAmt > 0.12) {
+        ctx.fillStyle = "#be123c";
+        ctx.beginPath();
+        ctx.ellipse(0, 15, 9, 3 + openAmt * 7.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      } else {
+        ctx.beginPath();
+        if (state.mood === "surprised") {
+          ctx.arc(0, 15, 5.2, 0, Math.PI * 2);
+        } else {
+          ctx.moveTo(-10, 13);
+          ctx.quadraticCurveTo(0, 20, 10, 13);
+        }
+        ctx.stroke();
+      }
+
+      ctx.restore();
+
+      if (state.listenTiltAmount > 0.15) {
+        ctx.save();
+        ctx.strokeStyle = `rgba(255, 255, 255, ${0.75 * state.listenTiltAmount})`;
+        ctx.lineWidth = 2.4;
+        ctx.lineCap = "round";
+        for (let w = 0; w < 3; w++) {
+          const pulse = ((timeSec * 1.8 + w * 0.33) % 1);
+          const r = 14 + pulse * 22;
+          ctx.globalAlpha = Math.max(0, (1 - pulse) * state.listenTiltAmount);
+          ctx.beginPath();
+          ctx.arc(cx + 56, baseY - 68, r, -0.65, 0.65);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+    }
+
+    let lastFrameTime = performance.now();
+    function animateLoop(now) {
+      const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+      lastFrameTime = now;
+      const tSec = now / 1000;
+
+      if (state.isSpeaking) {
+        state.bouncePhase += dt * 11;
+        state.mouthOpenAmount = 0.5 + 0.5 * Math.sin(tSec * 17);
+      } else {
+        state.bouncePhase += dt * 2.4;
+        state.mouthOpenAmount = Math.max(0, state.mouthOpenAmount - dt * 5);
+      }
+
+      const targetTilt = state.isListening ? 1 : 0;
+      state.listenTiltAmount += (targetTilt - state.listenTiltAmount) * Math.min(1, dt * 10);
+      if (state.isListening) state.wavePhase += dt * 7;
+
+      state.blinkTimer += dt;
+      if (!state.isBlinking && state.blinkTimer > 3.4) {
+        state.isBlinking = true;
+        state.blinkTimer = 0;
+      } else if (state.isBlinking && state.blinkTimer > 0.14) {
+        state.isBlinking = false;
+        state.blinkTimer = 0;
+      }
+
+      drawCuteBlueTurtle(tSec);
+      requestAnimationFrame(animateLoop);
+    }
+
+    function spawnBubbles() {
+      const bg = document.getElementById("ocean-bg");
+      for (let i = 0; i < 9; i++) {
+        const b = document.createElement("div");
+        b.className = "bubble";
+        const size = 10 + Math.random() * 22;
+        b.style.width = `${size}px`;
+        b.style.height = `${size}px`;
+        b.style.left = `${Math.random() * 94}%`;
+        b.style.animationDuration = `${7 + Math.random() * 8}s`;
+        b.style.animationDelay = `${Math.random() * 6}s`;
+        bg.appendChild(b);
+      }
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      spawnBubbles();
+      refreshVoices();
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.onvoiceschanged = () => refreshVoices();
+      }
+      setVoiceGender("female", false);
+      refillVocabQueue();
+      requestAnimationFrame(animateLoop);
+    });
+  </script>
+</body>
+</html>
