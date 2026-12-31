@@ -1,0 +1,25 @@
+{
+  "name": "Shelly AI Turtle — American English Buddy",
+  "short_name": "Shelly AI",
+  "description": "Interactive American English (en-US) speaking buddy powered by Gemini Flash.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0284c7",
+  "theme_color": "#0284c7",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

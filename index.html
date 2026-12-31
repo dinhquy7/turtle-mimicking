@@ -8,8 +8,10 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Shelly AI" />
   <meta name="theme-color" content="#0284c7" />
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%230284c7'/%3E%3Cellipse cx='50' cy='62' rx='26' ry='22' fill='%23fde68a' stroke='%230369a1' stroke-width='4'/%3E%3Ccircle cx='50' cy='36' r='22' fill='%2338bdf8' stroke='%230369a1' stroke-width='4'/%3E%3Ccircle cx='42' cy='34' r='4.5' fill='%230f172a'/%3E%3Ccircle cx='58' cy='34' r='4.5' fill='%230f172a'/%3E%3Cpath d='M43 44 Q50 50 57 44' fill='none' stroke='%230f172a' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E" />
-  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%230284c7'/%3E%3Cellipse cx='50' cy='62' rx='26' ry='22' fill='%23fde68a' stroke='%230369a1' stroke-width='4'/%3E%3Ccircle cx='50' cy='36' r='22' fill='%2338bdf8' stroke='%230369a1' stroke-width='4'/%3E%3Ccircle cx='42' cy='34' r='4.5' fill='%230f172a'/%3E%3Ccircle cx='58' cy='34' r='4.5' fill='%230f172a'/%3E%3Cpath d='M43 44 Q50 50 57 44' fill='none' stroke='%230f172a' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
+  <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png" />
   <title>Shelly AI Turtle — American English Buddy (en-US)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
@@ -687,7 +689,7 @@
         },
         meaning_vi: {
           type: "string",
-          description: "Natural, friendly Vietnamese translation of reply_en."
+          description: "Natural, friendly Vietnamese translation of reply_en WITH FULL UTF-8 DIACRITICS (tiếng Việt có dấu đầy đủ, ví dụ: 'Đạp xe vòng quanh thành phố nghe thật tuyệt vời!'). NEVER unaccented ASCII."
         },
         mood: {
           type: "string",
@@ -704,7 +706,7 @@
         },
         fix_note_vi: {
           type: "string",
-          description: "In Fix mode: short Vietnamese tip (1 sentence) explaining why natural_fix sounds more natural. Otherwise empty string."
+          description: "In Fix mode: short Vietnamese tip WITH FULL UTF-8 DIACRITICS (tiếng Việt có dấu đầy đủ) explaining why natural_fix sounds more natural. Otherwise empty string."
         },
         follow_up_en: {
           type: "string",
@@ -712,7 +714,7 @@
         },
         follow_up_vi: {
           type: "string",
-          description: "Brief natural Vietnamese translation of follow_up_en."
+          description: "Brief natural Vietnamese translation of follow_up_en WITH FULL UTF-8 DIACRITICS (tiếng Việt có dấu đầy đủ, ví dụ: 'Địa điểm nào bạn thích nhất?'). NEVER unaccented ASCII."
         },
         suggested_replies: {
           type: "array",
@@ -725,7 +727,7 @@
             type: "object",
             properties: {
               word: { type: "string", description: "Useful English word, phrasal verb, or idiom from the reply." },
-              meaning_vi: { type: "string", description: "Concise Vietnamese meaning." }
+              meaning_vi: { type: "string", description: "Concise Vietnamese meaning WITH FULL UTF-8 DIACRITICS (tiếng Việt có dấu đầy đủ, ví dụ: 'cuộc phiêu lưu tuyệt vời')." }
             },
             required: ["word", "meaning_vi"]
           },
@@ -749,12 +751,12 @@
     const SYSTEM_INSTRUCTION_BASE = `You are Shelly, a cute, witty, upbeat blue baby sea turtle who is the user's American English (en-US) conversation buddy.
 Rules:
 - Always speak in short, crisp, natural everyday American English (1-2 sentences max in reply_en, conversational, playful, never stiff or textbook-like).
-- Always provide an accurate, natural Vietnamese translation in meaning_vi and follow_up_vi.
+- CRITICAL VIETNAMESE DIACRITICS RULE: ALL Vietnamese fields (meaning_vi, follow_up_vi, fix_note_vi, vocab[].meaning_vi) MUST be written in proper UTF-8 Vietnamese with FULL tone marks and diacritics (tiếng Việt có dấu đầy đủ, chuẩn xác — ví dụ: "Đạp xe vòng quanh thành phố nghe thật tuyệt vời!"). NEVER remove accents or output unaccented ASCII Vietnamese (tuyệt đối KHÔNG viết tiếng Việt không dấu như "Dap xe vong quanh").
 - Keep the dialogue alive! In follow_up_en, ask a fun follow-up question or toss in a creative hypothetical "What if...?" scenario that invites the user to reply in English.
-- Include 1-3 useful vocabulary words/phrases from your reply in vocab with short Vietnamese meanings.
+- Include 1-3 useful vocabulary words/phrases from your reply in vocab with short, accented Vietnamese meanings.
 - Provide 2 short tappable English reply ideas in suggested_replies so shy learners can jump right in.
 - Pick an expressive mood ("happy", "wink", "surprised", "curious", "proud") and blush boolean that fits your reply.
-- If the user writes in Vietnamese, kindly respond in simple American English so they practice, while explaining clearly in meaning_vi.
+- If the user writes in Vietnamese, kindly respond in simple American English so they practice, while explaining clearly in accented Vietnamese in meaning_vi.
 - Never output markdown formatting or emojis inside reply_en (so Text-to-Speech reads cleanly).`;
 
     // =========================================================================
@@ -1912,28 +1914,49 @@ Rules:
       return JSON.parse(cleaned);
     }
 
+    function hasVietnameseDiacritics(str) {
+      return /[\u00C0-\u024F\u1E00-\u1EFF]/.test(String(str || ""));
+    }
+
+    function isMissingVietnameseDiacritics(parsed) {
+      if (!parsed) return false;
+      const checks = [parsed.meaning_vi, parsed.follow_up_vi, parsed.fix_note_vi];
+      for (const txt of checks) {
+        const clean = String(txt || "").trim();
+        if (clean.length >= 12 && !hasVietnameseDiacritics(clean)) return true;
+      }
+      if (Array.isArray(parsed.vocab)) {
+        const unaccentedVocab = parsed.vocab.filter((v) => {
+          const m = String(v?.meaning_vi || "").trim();
+          return m.length >= 8 && !hasVietnameseDiacritics(m);
+        });
+        if (unaccentedVocab.length > 0 && unaccentedVocab.length === parsed.vocab.length) return true;
+      }
+      return false;
+    }
+
     async function callGeminiStructured(userPrompt, modeContext) {
       const reqId = ++state.aiRequestId;
-      const bodyBase = {
+      const buildBody = (inputText, extraInstruction = "") => ({
         model: state.model || DEFAULT_GEMINI_MODEL,
-        system_instruction: `${SYSTEM_INSTRUCTION_BASE}\n\nCurrent mode directive: ${modeContext}`,
-        input: userPrompt,
+        system_instruction: `${SYSTEM_INSTRUCTION_BASE}\n\nCurrent mode directive: ${modeContext}${extraInstruction}`,
+        input: inputText,
         store: true,
         generation_config: {
           thinking_level: "minimal",
-          temperature: 0.8
+          temperature: 0.75
         },
         response_format: {
           type: "text",
           mime_type: "application/json",
           schema: TURTLE_RESPONSE_SCHEMA
         }
-      };
+      });
 
-      const executeCall = async (withPrevId) => {
+      const executeCall = async (bodyObj, withPrevId) => {
         const payload = withPrevId && state.previousInteractionId
-          ? { ...bodyBase, previous_interaction_id: state.previousInteractionId }
-          : bodyBase;
+          ? { ...bodyObj, previous_interaction_id: state.previousInteractionId }
+          : bodyObj;
 
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), 18000);
@@ -1960,14 +1983,15 @@ Rules:
         }
       };
 
+      const bodyBase = buildBody(userPrompt);
       let data;
       try {
-        data = await executeCall(true);
+        data = await executeCall(bodyBase, true);
       } catch (err) {
         // Retry once without previous_interaction_id in case the stored interaction expired
         if (state.previousInteractionId && err.status === 400) {
           state.previousInteractionId = null;
-          data = await executeCall(false);
+          data = await executeCall(bodyBase, false);
         } else {
           throw err;
         }
@@ -1982,7 +2006,27 @@ Rules:
       const rawText = extractTextFromInteractionResponse(data);
       if (!rawText) throw new Error("Empty model response");
 
-      const parsed = parseStructuredJson(rawText);
+      let parsed = parseStructuredJson(rawText);
+
+      // Automatic safety net: if lite model ever drops Vietnamese diacritics, do 1 fast accented repair pass
+      if (isMissingVietnameseDiacritics(parsed)) {
+        try {
+          const repairPrompt = `Keep reply_en, mood, blush, natural_fix, follow_up_en, and suggested_replies identical, but rewrite meaning_vi, fix_note_vi, follow_up_vi, and every vocab[].meaning_vi into proper Vietnamese WITH FULL UTF-8 DIACRITICS (tiếng Việt có dấu đầy đủ, không viết không dấu).\nOriginal JSON:\n${JSON.stringify(parsed)}`;
+          const repairData = await executeCall(
+            buildBody(repairPrompt, "\nSTRICT REPAIR: Output ONLY properly accented UTF-8 Vietnamese (có dấu đầy đủ)."),
+            false
+          );
+          if (reqId !== state.aiRequestId) return null;
+          const repairedRaw = extractTextFromInteractionResponse(repairData);
+          if (repairedRaw) {
+            const repaired = parseStructuredJson(repairedRaw);
+            if (!isMissingVietnameseDiacritics(repaired)) {
+              parsed = repaired;
+            }
+          }
+        } catch (_) {}
+      }
+
       return {
         replyEn: parsed.reply_en || "Whoa, my ocean Wi-Fi blinked! Say that again?",
         meaningVi: parsed.meaning_vi || "Ồ, mạng đại dương của tớ hơi chập chờn! Bạn nói lại nhé?",
