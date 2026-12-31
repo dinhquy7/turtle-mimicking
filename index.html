@@ -1080,9 +1080,7 @@ Rules:
       turnCount: 0,
       isThinking: false,
       isSpeaking: false,
-      speechPrimed: false,
-      recognitionSessionActive: false,
-      lastRecognitionEndedAt: 0,
+      speechUnlocked: false,
       speechRate: 1.0, // 0.5 | 0.75 | 1.0
       activeSpeechRate: 1.0,
       isListening: false,
@@ -1391,25 +1389,6 @@ Rules:
     // =========================================================================
     // Audio Unlock & iOS Silent Mode Check
     // =========================================================================
-    function primeSpeechSynthesis() {
-      if (state.speechPrimed || !("speechSynthesis" in window)) return;
-      try {
-        refreshVoices();
-        // Synchronously speak a silent 1-space utterance inside the user gesture
-        // so iOS WebKit unlocks SpeechSynthesis for subsequent async AI replies.
-        const primer = new SpeechSynthesisUtterance(" ");
-        primer.lang = "en-US";
-        primer.volume = 0;
-        primer.rate = 10;
-        primer.pitch = 1;
-        primer.onend = () => { refreshVoices(); };
-        primer.onerror = () => {};
-        window._iosSpeechPrimer = primer;
-        window.speechSynthesis.speak(primer);
-        state.speechPrimed = true;
-      } catch (_) {}
-    }
-
     function unlockIOSAudio(options = {}) {
       try {
         const AudioContextClass = window.AudioContext || window.webkitAudioContext;
@@ -1426,8 +1405,18 @@ Rules:
         }
       } catch (_) {}
 
-      if (!options.skipSpeechPrime) {
-        primeSpeechSynthesis();
+      // Safely unlock iOS WebKit SpeechSynthesis inside a real user gesture using an empty string ""
+      // (never whitespace " " or high rate, which can wedge iOS AVSpeechSynthesizer).
+      if (!options.skipSpeechUnlock && !state.speechUnlocked && "speechSynthesis" in window) {
+        try {
+          refreshVoices();
+          const unlockUtterance = new SpeechSynthesisUtterance("");
+          unlockUtterance.lang = "en-US";
+          unlockUtterance.volume = 0;
+          unlockUtterance.rate = 1;
+          window.speechSynthesis.speak(unlockUtterance);
+          state.speechUnlocked = true;
+        } catch (_) {}
       }
     }
 
@@ -1612,22 +1601,16 @@ Rules:
       state.speechRunId++;
       for (const t of state.speechTimers) clearTimeout(t);
       state.speechTimers = [];
-      const wasSpeaking = state.isSpeaking;
       state.isSpeaking = false;
       state.isPauseBetweenClauses = false;
       state.mouthOpenAmount = 0;
       state.activeSpeechRate = state.speechRate;
 
-      let didCancelNative = false;
       if ("speechSynthesis" in window) {
         try {
-          if (wasSpeaking || window.speechSynthesis.speaking || window.speechSynthesis.pending) {
-            window.speechSynthesis.cancel();
-            didCancelNative = true;
-          }
+          window.speechSynthesis.cancel();
         } catch (_) {}
       }
-      return didCancelNative;
     }
 
     function speakPacedEnglish(rawText, options = {}) {
@@ -1637,9 +1620,9 @@ Rules:
       const clauses = splitIntoPacedClauses(rawText, speedMultiplier);
       if (clauses.length === 0) return;
 
-      unlockIOSAudio({ skipSpeechPrime: true });
+      unlockIOSAudio({ skipSpeechUnlock: true });
       refreshVoices();
-      const didCancelNative = cancelCurrentSpeech();
+      cancelCurrentSpeech();
 
       const runId = state.speechRunId;
       const isSlow = speedMultiplier < 0.9;
@@ -1658,7 +1641,14 @@ Rules:
         return;
       }
 
-      const speakClauseAt = (index, retryCount = 0) => {
+      try {
+        if (window.speechSynthesis.paused) window.speechSynthesis.resume();
+      } catch (_) {}
+
+      const { voice, pitch, rate } = pickAmericanVoice(state.gender);
+      const effectiveRate = speedMultiplier < 0.95 ? speedMultiplier : rate;
+
+      const speakClauseAt = (index) => {
         if (runId !== state.speechRunId) return;
         if (index >= clauses.length) {
           state.isSpeaking = false;
@@ -1668,13 +1658,6 @@ Rules:
           setStatus("Ready (en-US)", "bg-emerald-400");
           return;
         }
-
-        try {
-          if (window.speechSynthesis.paused) window.speechSynthesis.resume();
-        } catch (_) {}
-
-        const { voice, pitch, rate } = pickAmericanVoice(state.gender);
-        const effectiveRate = speedMultiplier < 0.95 ? speedMultiplier : rate;
 
         const clause = clauses[index];
         const utterance = new SpeechSynthesisUtterance(clause.text);
@@ -1686,14 +1669,11 @@ Rules:
 
         window._activeTurtleUtterance = utterance;
         let settled = false;
-        let started = false;
-        let watchdogTimer = null;
 
         const proceedNext = (failed = false) => {
           if (settled || runId !== state.speechRunId) return;
           settled = true;
           clearTimeout(safetyTimer);
-          if (watchdogTimer) clearTimeout(watchdogTimer);
           window._activeTurtleUtterance = null;
 
           if (failed) {
@@ -1711,42 +1691,21 @@ Rules:
             const pauseTimer = setTimeout(() => {
               if (runId !== state.speechRunId) return;
               state.isPauseBetweenClauses = false;
-              speakClauseAt(index + 1, 0);
+              speakClauseAt(index + 1);
             }, clause.pauseMs);
             state.speechTimers.push(pauseTimer);
           } else {
-            speakClauseAt(index + 1, 0);
+            speakClauseAt(index + 1);
           }
         };
 
-        const approxMs = Math.max(1400, Math.min(9500, (clause.text.length * 90) / effectiveRate + 900));
+        const approxMs = Math.max(1200, Math.min(9500, (clause.text.length * 90) / effectiveRate + 800));
         const safetyTimer = setTimeout(() => proceedNext(false), approxMs);
         state.speechTimers.push(safetyTimer);
 
-        // Cold-start watchdog for iOS WebKit: if first clause fails to actually start within 600ms, retry once cleanly
-        if (index === 0 && retryCount === 0) {
-          watchdogTimer = setTimeout(() => {
-            if (settled || started || runId !== state.speechRunId) return;
-            if (!window.speechSynthesis.speaking) {
-              settled = true;
-              clearTimeout(safetyTimer);
-              try { window.speechSynthesis.cancel(); } catch (_) {}
-              const retryTimer = setTimeout(() => {
-                if (runId !== state.speechRunId) return;
-                refreshVoices();
-                speakClauseAt(0, 1);
-              }, 95);
-              state.speechTimers.push(retryTimer);
-            }
-          }, 600);
-          state.speechTimers.push(watchdogTimer);
-        }
-
         utterance.onstart = () => {
           if (runId !== state.speechRunId) return;
-          started = true;
-          state.speechPrimed = true;
-          if (watchdogTimer) clearTimeout(watchdogTimer);
+          state.speechUnlocked = true;
           state.isSpeaking = true;
           state.isPauseBetweenClauses = false;
           hideSilentModeBanner();
@@ -1766,23 +1725,7 @@ Rules:
         }
       };
 
-      // Give iOS AVAudioSession a brief moment to settle after SpeechRecognition or speechSynthesis.cancel()
-      const sinceMicEnded = performance.now() - (state.lastRecognitionEndedAt || 0);
-      let startDelayMs = 0;
-      if (state.recognitionSessionActive) {
-        startDelayMs = 260;
-      } else if (sinceMicEnded >= 0 && sinceMicEnded < 240) {
-        startDelayMs = Math.ceil(240 - sinceMicEnded);
-      } else if (didCancelNative) {
-        startDelayMs = 65;
-      }
-
-      if (startDelayMs > 0) {
-        const startTimer = setTimeout(() => speakClauseAt(0, 0), startDelayMs);
-        state.speechTimers.push(startTimer);
-      } else {
-        speakClauseAt(0, 0);
-      }
+      speakClauseAt(0);
     }
 
     function handleReplay(speed = null) {
@@ -2514,7 +2457,6 @@ Rules:
       recognition.onstart = () => {
         if (state.isSpeaking) cancelCurrentSpeech();
         state.isListening = true;
-        state.recognitionSessionActive = true;
         els.btnMic.classList.add("mic-pulse", "bg-rose-500", "text-white");
         els.btnMic.classList.remove("bg-amber-400", "text-slate-900");
         els.contextPill.textContent = `Listening (${state.mode.toUpperCase()} mode)...`;
@@ -2531,8 +2473,6 @@ Rules:
         state.isListening = false;
         els.btnMic.classList.remove("mic-pulse", "bg-rose-500", "text-white");
         els.btnMic.classList.add("bg-amber-400", "text-slate-900");
-        // Explicitly stop recognition right away so iOS releases the mic audio session before TTS starts
-        try { recognition.stop(); } catch (_) {}
         if (transcript) {
           submitUserTurn(transcript);
         } else {
@@ -2542,8 +2482,6 @@ Rules:
 
       recognition.onerror = () => {
         state.isListening = false;
-        state.recognitionSessionActive = false;
-        state.lastRecognitionEndedAt = performance.now();
         els.btnMic.classList.remove("mic-pulse", "bg-rose-500", "text-white");
         els.btnMic.classList.add("bg-amber-400", "text-slate-900");
         setStatus("Ready (en-US)", "bg-emerald-400");
@@ -2552,8 +2490,6 @@ Rules:
       };
 
       recognition.onend = () => {
-        state.recognitionSessionActive = false;
-        state.lastRecognitionEndedAt = performance.now();
         if (state.isListening) {
           state.isListening = false;
           els.btnMic.classList.remove("mic-pulse", "bg-rose-500", "text-white");
@@ -2564,7 +2500,7 @@ Rules:
     }
 
     function toggleListening() {
-      // Prime both AudioContext AND SpeechSynthesis synchronously inside the very first user gesture!
+      // Unlock AudioContext & SpeechSynthesis ("") inside user tap before starting mic
       unlockIOSAudio();
       if (state.isThinking) return;
       if (!recognition) {
@@ -3011,19 +2947,7 @@ Rules:
 
     window.addEventListener("resize", setupCanvasDPR);
 
-    // Prime AudioContext + iOS WebKit SpeechSynthesis on the very first touch/pointerdown
-    // (fires ~80-120ms BEFORE click -> recognition.start(), preventing first-turn silence on iOS!)
-    function handleFirstUserGesture() {
-      unlockIOSAudio();
-      document.removeEventListener("touchstart", handleFirstUserGesture, true);
-      document.removeEventListener("pointerdown", handleFirstUserGesture, true);
-      document.removeEventListener("keydown", handleFirstUserGesture, true);
-    }
-
     window.addEventListener("DOMContentLoaded", () => {
-      document.addEventListener("touchstart", handleFirstUserGesture, { capture: true, passive: true });
-      document.addEventListener("pointerdown", handleFirstUserGesture, { capture: true, passive: true });
-      document.addEventListener("keydown", handleFirstUserGesture, { capture: true, passive: true });
       setupCanvasDPR();
       spawnBubbles();
       loadGeminiSettings();
