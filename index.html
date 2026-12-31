@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Talking Baby Turtle 2D - American English (en-US)</title>
+  <title>Shelly AI Turtle — American English Buddy (en-US)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     * {
@@ -23,13 +23,13 @@
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     }
 
-    input, textarea {
+    input, textarea, select {
       user-select: text;
       -webkit-user-select: text;
     }
 
     .ocean-bg {
-      background: radial-gradient(circle at 50% 24%, #38bdf8 0%, #0284c7 52%, #0369a1 100%);
+      background: radial-gradient(circle at 50% 20%, #38bdf8 0%, #0284c7 52%, #0c4a6e 100%);
       position: relative;
       width: 100%;
       height: 100dvh;
@@ -55,10 +55,10 @@
         opacity: 0;
       }
       15% {
-        opacity: 0.7;
+        opacity: 0.65;
       }
       85% {
-        opacity: 0.55;
+        opacity: 0.5;
       }
       100% {
         transform: translateY(-112vh) translateX(18px) scale(1.1);
@@ -70,39 +70,49 @@
       position: relative;
       z-index: 10;
       width: 100%;
-      max-width: 460px;
+      max-width: 470px;
       height: 100dvh;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      padding: max(12px, env(safe-area-inset-top)) 14px max(14px, env(safe-area-inset-bottom)) 14px;
+      padding: max(10px, env(safe-area-inset-top)) 14px max(12px, env(safe-area-inset-bottom)) 14px;
+      gap: 6px;
     }
 
     .speech-bubble {
       position: relative;
       background: rgba(255, 255, 255, 0.96);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border-radius: 24px;
-      box-shadow: 0 12px 28px -8px rgba(3, 105, 161, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.8);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-radius: 22px;
+      box-shadow: 0 12px 30px -8px rgba(3, 105, 161, 0.48), 0 0 0 1px rgba(255, 255, 255, 0.85);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
     }
 
     .speech-bubble::after {
       content: "";
       position: absolute;
-      bottom: -11px;
+      bottom: -10px;
       left: 50%;
       transform: translateX(-50%);
       width: 0;
       height: 0;
-      border-left: 12px solid transparent;
-      border-right: 12px solid transparent;
-      border-top: 12px solid rgba(255, 255, 255, 0.96);
+      border-left: 11px solid transparent;
+      border-right: 11px solid transparent;
+      border-top: 11px solid rgba(255, 255, 255, 0.96);
+    }
+
+    .speech-scroll {
+      max-height: 29dvh;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(14, 116, 144, 0.25) transparent;
     }
 
     .turtle-stage {
       flex: 1;
-      min-height: 220px;
+      min-height: 195px;
       width: 100%;
       display: flex;
       align-items: center;
@@ -112,10 +122,9 @@
 
     #turtle-canvas {
       width: 240px;
-      height: 250px;
-      min-width: 240px;
-      min-height: 250px;
+      height: 240px;
       max-width: 100%;
+      max-height: 100%;
       display: block;
       cursor: pointer;
       touch-action: manipulation;
@@ -127,7 +136,7 @@
 
     @keyframes micPulseRing {
       0% {
-        box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7);
+        box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.72);
       }
       70% {
         box-shadow: 0 0 0 14px rgba(239, 68, 68, 0);
@@ -137,62 +146,105 @@
       }
     }
 
+    .thinking-dot {
+      animation: bounceDot 1.15s infinite ease-in-out;
+    }
+    .thinking-dot:nth-child(2) { animation-delay: 0.16s; }
+    .thinking-dot:nth-child(3) { animation-delay: 0.32s; }
+
+    @keyframes bounceDot {
+      0%, 80%, 100% { transform: translateY(0); opacity: 0.45; }
+      40% { transform: translateY(-4px); opacity: 1; }
+    }
+
     .glass-pill {
-      background: rgba(12, 74, 110, 0.42);
+      background: rgba(12, 74, 110, 0.44);
       backdrop-filter: blur(8px);
       -webkit-backdrop-filter: blur(8px);
-      border: 1px solid rgba(255, 255, 255, 0.25);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+    }
+
+    .tray-enter {
+      animation: traySlideUp 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes traySlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(8px) scale(0.97);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
     }
   </style>
 </head>
 <body>
   <div id="ocean-bg" class="ocean-bg">
     <div class="app-shell">
-      <!-- Top Bar: Minimal Status + Voice Gender Toggle + Icon-Only Speaker Test -->
+      <!-- Top Bar: Status + AI Settings + Voice Gender + Sound Test -->
       <header class="flex flex-col gap-1.5 shrink-0">
-        <div class="flex items-center justify-between gap-2">
-          <div class="glass-pill rounded-full px-3 py-1.5 flex items-center gap-2 text-white text-xs font-medium shadow-sm">
-            <span id="status-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
-            <span id="status-text">Ready (en-US)</span>
+        <div class="flex items-center justify-between gap-1.5">
+          <div class="glass-pill rounded-full px-2.5 py-1 flex items-center gap-1.5 text-white text-[11px] font-medium shadow-sm min-w-0">
+            <span id="status-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0"></span>
+            <span id="status-text" class="truncate">Ready (en-US)</span>
           </div>
 
-          <div class="glass-pill rounded-full p-1 flex items-center gap-1 shadow-sm">
+          <div class="flex items-center gap-1.5 shrink-0">
             <button
-              id="btn-voice-male"
+              id="btn-ai-settings"
               type="button"
-              onclick="setVoiceGender('male')"
-              class="px-3 py-1 rounded-full text-xs font-semibold transition-all flex items-center gap-1 text-white/80 hover:text-white"
-              title="American English Male Voice"
+              onclick="openSettingsModal()"
+              title="Configure Gemini API Key & Model"
+              class="glass-pill rounded-full px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-white/15 active:scale-95 transition flex items-center gap-1.5 shadow-sm"
             >
-              <span>♂</span>
-              <span>Male</span>
+              <span id="ai-key-dot" class="w-2 h-2 rounded-full bg-amber-300"></span>
+              <span id="ai-key-label">Gemini</span>
             </button>
+
+            <div class="glass-pill rounded-full p-0.5 flex items-center gap-0.5 shadow-sm">
+              <button
+                id="btn-voice-male"
+                type="button"
+                onclick="setVoiceGender('male')"
+                class="px-2 py-1 rounded-full text-[11px] font-semibold transition-all flex items-center gap-0.5 text-white/80 hover:text-white"
+                title="American English Male Voice"
+              >
+                <span>♂</span>
+              </button>
+              <button
+                id="btn-voice-female"
+                type="button"
+                onclick="setVoiceGender('female')"
+                class="px-2 py-1 rounded-full text-[11px] font-semibold transition-all flex items-center gap-0.5 bg-white text-sky-900 shadow"
+                title="American English Female Voice"
+              >
+                <span>♀</span>
+              </button>
+            </div>
+
             <button
-              id="btn-voice-female"
+              id="btn-sound-test"
               type="button"
-              onclick="setVoiceGender('female')"
-              class="px-3 py-1 rounded-full text-xs font-semibold transition-all flex items-center gap-1 bg-white text-sky-900 shadow"
-              title="American English Female Voice"
+              onclick="handleSoundTest()"
+              aria-label="Test sound and check silent switch"
+              title="Test sound"
+              class="w-7 h-7 rounded-full bg-amber-400 hover:bg-amber-300 active:scale-95 text-slate-900 shadow flex items-center justify-center transition"
             >
-              <span>♀</span>
-              <span>Female</span>
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/>
+              </svg>
             </button>
           </div>
-        </div>
-
-        <div class="flex items-center justify-end">
-          <button
-            id="btn-sound-test"
-            type="button"
-            onclick="handleSoundTest()"
-            aria-label="Test sound and check silent switch"
-            title="Test sound"
-            class="w-9 h-9 rounded-full bg-amber-400 hover:bg-amber-300 active:scale-95 text-slate-900 shadow flex items-center justify-center transition"
-          >
-            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/>
-            </svg>
-          </button>
         </div>
 
         <!-- iOS Silent Switch / Audio Alert Banner -->
@@ -201,7 +253,7 @@
           class="hidden rounded-2xl bg-amber-500/95 text-slate-950 px-3 py-2 text-[11px] leading-snug shadow-lg border border-amber-200 flex items-start justify-between gap-2"
         >
           <div class="font-medium">
-            <span class="font-bold">iPhone Silent Switch?</span> Flip the side switch to <span class="font-bold">Ring</span> (no red bar) or raise volume so the turtle can speak.
+            <span class="font-bold">iPhone Silent Switch?</span> Flip the side switch to <span class="font-bold">Ring</span> or raise volume so Shelly can speak.
           </div>
           <div class="flex items-center gap-1 shrink-0">
             <button
@@ -223,58 +275,234 @@
         </div>
       </header>
 
-      <!-- Speech Bubble + Tailless Cute Blue Baby Turtle -->
-      <main class="flex-1 flex flex-col items-center justify-center min-h-0 my-1">
-        <div class="mb-2 px-3 py-0.5 rounded-full bg-sky-950/35 text-sky-100 text-[11px] font-medium tracking-wide">
-          <span id="context-pill">Tap me to hear me talk!</span>
-        </div>
-
-        <div class="speech-bubble w-full max-w-[390px] px-4 py-3 text-center mb-2 shrink-0">
-          <div class="flex items-center justify-center gap-2">
-            <p id="speech-bubble-text" class="text-slate-800 font-bold text-base sm:text-lg leading-snug">
-              "Hey dude! Say something or tap my shell!"
-            </p>
-            <button
-              id="btn-replay"
-              type="button"
-              onclick="handleReplay()"
-              title="Replay last speech"
-              aria-label="Replay last speech"
-              class="shrink-0 w-8 h-8 rounded-full bg-sky-100 hover:bg-sky-200 active:scale-90 text-sky-700 flex items-center justify-center transition shadow-sm"
-            >
-              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
-                <path d="M3 3v5h5" />
-              </svg>
-            </button>
+      <!-- Main Stage: Context Pill + Speech Bubble + Interactive Canvas + Shell Tray -->
+      <main class="flex-1 flex flex-col items-center justify-between min-h-0">
+        <!-- Context & Scenario Pill -->
+        <div class="flex items-center justify-center gap-1.5 shrink-0 mb-1">
+          <div class="px-3 py-0.5 rounded-full bg-sky-950/38 text-sky-100 text-[11px] font-medium tracking-wide flex items-center gap-1.5 border border-white/15">
+            <span id="context-badge" class="inline-block w-1.5 h-1.5 rounded-full bg-cyan-300"></span>
+            <span id="context-pill">Shelly · American English Buddy</span>
           </div>
-          <p id="speech-meaning-sub" class="text-[11px] text-sky-700/85 font-medium mt-1 leading-tight">
-            Này bạn! Hãy nói gì đó hoặc chạm vào mai tớ nhé!
-          </p>
+          <button
+            id="btn-reset-chat"
+            type="button"
+            onclick="resetConversation()"
+            title="Start a fresh conversation"
+            class="hidden px-2 py-0.5 rounded-full bg-sky-950/35 hover:bg-sky-950/55 text-sky-100/85 text-[10px] font-semibold border border-white/15 transition"
+          >
+            ↺ Reset
+          </button>
         </div>
 
+        <!-- Speech Bubble -->
+        <div class="speech-bubble w-full max-w-[420px] px-3.5 py-2.5 shrink-0">
+          <div class="speech-scroll">
+            <!-- Thinking indicator (shown during AI call) -->
+            <div id="thinking-row" class="hidden flex items-center justify-center gap-2 py-2">
+              <span class="text-xs font-semibold text-sky-700">Shelly is thinking</span>
+              <span class="inline-flex items-center gap-1">
+                <span class="thinking-dot w-1.5 h-1.5 rounded-full bg-sky-500"></span>
+                <span class="thinking-dot w-1.5 h-1.5 rounded-full bg-sky-500"></span>
+                <span class="thinking-dot w-1.5 h-1.5 rounded-full bg-sky-500"></span>
+              </span>
+            </div>
+
+            <!-- Main Spoken Content -->
+            <div id="bubble-content">
+              <div class="flex items-start justify-between gap-2">
+                <p id="speech-bubble-text" class="text-slate-800 font-bold text-[15px] sm:text-base leading-snug text-left flex-1">
+                  "Hey buddy! Ready for a fun US English chat? Ask me anything or tap my head for a wild What-If!"
+                </p>
+
+                <!-- Audio Controls: Normal Replay + Slow 0.78x -->
+                <div class="flex items-center gap-1 shrink-0 pt-0.5">
+                  <button
+                    id="btn-replay"
+                    type="button"
+                    onclick="handleReplay(1.0)"
+                    title="Replay normal speed"
+                    aria-label="Replay normal speed"
+                    class="w-7 h-7 rounded-full bg-sky-100 hover:bg-sky-200 active:scale-90 text-sky-700 flex items-center justify-center transition shadow-sm"
+                  >
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+                      <path d="M3 3v5h5" />
+                    </svg>
+                  </button>
+                  <button
+                    id="btn-slow-replay"
+                    type="button"
+                    onclick="handleReplay(0.78)"
+                    title="Listen slowly at 0.78x speed"
+                    aria-label="Listen slowly at 0.78x speed"
+                    class="px-2 h-7 rounded-full bg-amber-100 hover:bg-amber-200 active:scale-90 text-amber-800 font-bold text-[10px] flex items-center justify-center gap-0.5 transition shadow-sm border border-amber-200/80"
+                  >
+                    <span>🐢</span>
+                    <span>0.78x</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Vietnamese Meaning -->
+              <p id="speech-meaning-sub" class="text-[11.5px] text-sky-800/90 font-medium mt-1 leading-snug text-left">
+                Này bạn ơi! Sẵn sàng tán gẫu tiếng Anh-Mỹ vui nhộn chưa? Hỏi tớ bất cứ gì hoặc chạm đầu tớ để nhận tình huống giả định nhé!
+              </p>
+
+              <!-- Natural Fix Callout (Fix Mode) -->
+              <div id="fix-callout" class="hidden mt-2 rounded-xl bg-emerald-50 border border-emerald-200/90 px-2.5 py-1.5 text-left">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-700">✨ More Natural US English</span>
+                  <button
+                    type="button"
+                    onclick="speakNaturalFix(0.78)"
+                    class="text-[10px] font-bold text-emerald-700 hover:text-emerald-900 bg-emerald-100 px-1.5 py-0.5 rounded-full transition"
+                  >
+                    🐢 Shadow 0.78x
+                  </button>
+                </div>
+                <p id="fix-natural-text" class="text-[13px] font-bold text-emerald-950 mt-0.5 leading-snug"></p>
+                <p id="fix-note-vi" class="text-[11px] text-emerald-800/90 mt-0.5 leading-tight"></p>
+              </div>
+
+              <!-- Highlighted Vocabulary Chips -->
+              <div id="vocab-row" class="hidden mt-2 flex flex-wrap gap-1.5 text-left"></div>
+
+              <!-- AI Follow-Up Question / Hypothetical Twist + Suggested Replies -->
+              <div id="followup-box" class="hidden mt-2 pt-2 border-t border-slate-200/80 text-left">
+                <div class="flex items-start justify-between gap-1.5">
+                  <div class="min-w-0 flex-1">
+                    <p id="followup-en" class="text-[12px] font-semibold text-indigo-700 leading-snug"></p>
+                    <p id="followup-vi" class="text-[10.5px] text-slate-500 leading-tight mt-0.5"></p>
+                  </div>
+                  <button
+                    type="button"
+                    onclick="speakFollowUp()"
+                    title="Hear this follow-up question"
+                    class="shrink-0 w-6 h-6 rounded-full bg-indigo-50 hover:bg-indigo-100 text-indigo-600 flex items-center justify-center text-[11px] transition"
+                  >
+                    🔊
+                  </button>
+                </div>
+                <div id="suggested-replies-row" class="hidden mt-1.5 flex flex-wrap gap-1"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Interactive Turtle Canvas -->
         <div class="turtle-stage">
-          <canvas id="turtle-canvas" width="240" height="250"></canvas>
+          <canvas id="turtle-canvas" width="240" height="240"></canvas>
         </div>
 
-        <div class="mt-1 px-3 py-1 rounded-full bg-sky-950/30 text-sky-100/90 text-[11px] flex items-center gap-1.5 shrink-0">
+        <!-- Shell Quick-Chip Tray (opened by tapping turtle's shell, or toggle button) -->
+        <div id="shell-chip-tray" class="hidden tray-enter w-full max-w-[420px] shrink-0 mb-1">
+          <div class="glass-pill rounded-2xl p-2 shadow-lg">
+            <div class="flex items-center justify-between px-1 mb-1.5">
+              <span class="text-[10.5px] font-semibold text-cyan-100 tracking-wide">🐚 Shell Quick Actions</span>
+              <button
+                type="button"
+                onclick="toggleShellTray(false)"
+                class="text-[10px] text-white/75 hover:text-white px-1.5 py-0.5 rounded-full bg-white/10"
+              >
+                ✕
+              </button>
+            </div>
+            <div class="flex flex-wrap items-center justify-center gap-1.5 pb-0.5">
+              <button
+                type="button"
+                onclick="triggerQuickAction('whatif')"
+                class="shrink-0 px-2.5 py-1.5 rounded-xl bg-white/95 hover:bg-white text-sky-900 text-[11.5px] font-bold shadow-sm active:scale-95 transition flex items-center gap-1"
+              >
+                <span>🎲</span><span>What-If</span>
+              </button>
+              <button
+                type="button"
+                onclick="triggerQuickAction('roleplay')"
+                class="shrink-0 px-2.5 py-1.5 rounded-xl bg-white/95 hover:bg-white text-sky-900 text-[11.5px] font-bold shadow-sm active:scale-95 transition flex items-center gap-1"
+              >
+                <span>🎭</span><span>Roleplay</span>
+              </button>
+              <button
+                type="button"
+                onclick="triggerQuickAction('quiz')"
+                class="shrink-0 px-2.5 py-1.5 rounded-xl bg-white/95 hover:bg-white text-sky-900 text-[11.5px] font-bold shadow-sm active:scale-95 transition flex items-center gap-1"
+              >
+                <span>🧩</span><span>Quiz</span>
+              </button>
+              <button
+                type="button"
+                onclick="triggerQuickAction('idiom')"
+                class="shrink-0 px-2.5 py-1.5 rounded-xl bg-white/95 hover:bg-white text-sky-900 text-[11.5px] font-bold shadow-sm active:scale-95 transition flex items-center gap-1"
+              >
+                <span>💡</span><span>Idiom</span>
+              </button>
+              <button
+                type="button"
+                onclick="triggerQuickAction('word')"
+                class="shrink-0 px-2.5 py-1.5 rounded-xl bg-amber-300 hover:bg-amber-200 text-slate-900 text-[11.5px] font-bold shadow-sm active:scale-95 transition flex items-center gap-1"
+              >
+                <span>🐚</span><span>New Word</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Subtle Touch Guide Pill (hidden when tray is open to keep layout airy) -->
+        <div id="touch-hint-pill" class="px-3 py-0.5 rounded-full bg-sky-950/32 text-sky-100/90 text-[10.5px] flex items-center gap-1.5 shrink-0 mb-0.5">
           <span>👆</span>
-          <span>Tap my shell or head for a new word!</span>
+          <span>Tap <b>head</b>: What-If & mood · Tap <b>shell</b>: Quick chips</span>
         </div>
       </main>
 
-      <!-- Bottom Input Bar -->
-      <footer class="shrink-0">
+      <!-- Bottom Unified Interaction Bar: 3 Modes (Ask / Repeat / Fix) + Input + Send + Mic -->
+      <footer class="shrink-0 flex flex-col gap-1.5">
+        <!-- 3-Mode Segmented Control -->
+        <div class="flex items-center justify-center">
+          <div class="glass-pill rounded-full p-0.5 inline-flex items-center gap-0.5 shadow-md" role="tablist" aria-label="Interaction mode">
+            <button
+              id="mode-ask"
+              type="button"
+              role="tab"
+              aria-selected="true"
+              onclick="setMode('ask')"
+              class="px-3.5 py-1 rounded-full text-xs font-bold transition-all bg-white text-sky-900 shadow flex items-center gap-1"
+            >
+              <span>💬</span><span>Ask</span>
+            </button>
+            <button
+              id="mode-repeat"
+              type="button"
+              role="tab"
+              aria-selected="false"
+              onclick="setMode('repeat')"
+              class="px-3.5 py-1 rounded-full text-xs font-bold transition-all text-white/85 hover:text-white flex items-center gap-1"
+            >
+              <span>🔁</span><span>Repeat</span>
+            </button>
+            <button
+              id="mode-fix"
+              type="button"
+              role="tab"
+              aria-selected="false"
+              onclick="setMode('fix')"
+              class="px-3.5 py-1 rounded-full text-xs font-bold transition-all text-white/85 hover:text-white flex items-center gap-1"
+            >
+              <span>✨</span><span>Fix</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Unified Input + Send + Mic -->
         <form
           onsubmit="event.preventDefault(); handleSendText();"
-          class="bg-white/95 backdrop-blur-md rounded-full p-1.5 pl-4 shadow-xl flex items-center gap-2 border border-white"
+          class="bg-white/95 backdrop-blur-md rounded-full p-1.5 pl-4 shadow-xl flex items-center gap-1.5 border border-white"
         >
           <input
             id="text-input"
             name="phrase"
             type="text"
             inputmode="text"
-            placeholder="Type something for me to repeat..."
+            placeholder="Ask Shelly anything or answer her What-If..."
             autocomplete="on"
             autocorrect="on"
             spellcheck="true"
@@ -286,7 +514,7 @@
             id="btn-send"
             type="submit"
             aria-label="Send text"
-            class="w-10 h-10 rounded-full bg-sky-500 hover:bg-sky-600 active:scale-95 text-white flex items-center justify-center transition shrink-0 shadow"
+            class="w-9 h-9 rounded-full bg-sky-500 hover:bg-sky-600 active:scale-95 text-white flex items-center justify-center transition shrink-0 shadow"
           >
             <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
               <path d="M3.478 2.405a.75.75 0 00-.926.94l2.432 7.905H13.5a.75.75 0 010 1.5H4.984l-2.432 7.905a.75.75 0 00.926.94 60.519 60.519 0 0018.445-8.986.75.75 0 000-1.218A60.517 60.517 0 003.478 2.405z" />
@@ -297,9 +525,9 @@
             type="button"
             onclick="toggleListening()"
             aria-label="Speak with microphone"
-            class="w-10 h-10 rounded-full bg-amber-500 hover:bg-amber-600 active:scale-95 text-white flex items-center justify-center transition shrink-0 shadow"
+            class="w-9 h-9 rounded-full bg-amber-500 hover:bg-amber-600 active:scale-95 text-white flex items-center justify-center transition shrink-0 shadow"
           >
-            <svg id="mic-icon" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+            <svg id="mic-icon" xmlns="http://www.w3.org/2000/svg" class="w-4.5 h-4.5" viewBox="0 0 24 24" fill="currentColor">
               <path d="M12 14a3 3 0 003-3V6a3 3 0 10-6 0v5a3 3 0 003 3zm5-3a1 1 0 10-2 0 3 3 0 11-6 0 1 1 0 10-2 0 5 5 0 004 4.9V19H9a1 1 0 100 2h6a1 1 0 100-2h-2v-3.1A5 5 0 0017 11z" />
             </svg>
           </button>
@@ -308,132 +536,408 @@
     </div>
   </div>
 
+  <!-- Gemini AI Configuration Modal -->
+  <div
+    id="settings-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="settings-modal-title"
+    class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4"
+    onclick="if (event.target === this) closeSettingsModal();"
+  >
+    <div class="w-full max-w-[390px] bg-white rounded-3xl shadow-2xl p-5 text-slate-800 border border-sky-100">
+      <div class="flex items-center justify-between mb-3">
+        <div class="flex items-center gap-2">
+          <span class="text-xl">🐢⚡</span>
+          <div>
+            <h2 id="settings-modal-title" class="text-base font-bold text-slate-900 leading-tight">Gemini AI Settings</h2>
+            <p class="text-[11px] text-slate-500">1-call structured output · Ultra-lightweight Flash</p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onclick="closeSettingsModal()"
+          class="w-7 h-7 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-xs flex items-center justify-center"
+        >
+          ✕
+        </button>
+      </div>
+
+      <div class="space-y-3">
+        <div>
+          <label for="gemini-key-input" class="block text-xs font-bold text-slate-700 mb-1">
+            Gemini API Key
+          </label>
+          <input
+            id="gemini-key-input"
+            type="password"
+            placeholder="Paste your AIza... key here"
+            class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-400"
+          />
+          <p class="text-[11px] text-slate-500 mt-1 leading-snug">
+            Stored only in your browser's <code class="bg-slate-100 px-1 rounded">localStorage</code>. Get a free key at
+            <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="text-sky-600 font-semibold underline">Google AI Studio</a>.
+          </p>
+        </div>
+
+        <div>
+          <label for="gemini-model-select" class="block text-xs font-bold text-slate-700 mb-1">
+            Lightweight Gemini Model
+          </label>
+          <select
+            id="gemini-model-select"
+            class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-sky-400"
+          >
+            <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Lightest & Fastest · Recommended)</option>
+            <option value="gemini-3.1-flash-lite">gemini-3.1-flash-lite (Ultra-fast Lite)</option>
+            <option value="gemini-helium">gemini-helium (Fast Everyday Chat)</option>
+          </select>
+        </div>
+
+        <div id="settings-feedback" class="hidden rounded-xl px-3 py-2 text-xs font-medium"></div>
+
+        <div class="flex items-center justify-between gap-2 pt-1">
+          <button
+            type="button"
+            onclick="clearGeminiSettings()"
+            class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition"
+          >
+            Use Demo Mode
+          </button>
+          <button
+            type="button"
+            onclick="saveGeminiSettings()"
+            class="flex-1 px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 active:scale-98 text-white text-xs font-bold shadow transition"
+          >
+            Save & Activate AI
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script>
-    const PHRASE_CACHE_KEY = "turtle_en_vi_phrase_cache_v2";
+    // =========================================================================
+    // Storage Keys & Lightweight Gemini Interactions API Configuration
+    // =========================================================================
+    const PHRASE_CACHE_KEY = "turtle_en_vi_phrase_cache_v3";
+    const GEMINI_KEY_STORAGE = "shelly_gemini_api_key_v1";
+    const GEMINI_MODEL_STORAGE = "shelly_gemini_model_v1";
+    const DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite";
+    const GEMINI_INTERACTIONS_ENDPOINT = "https://generativelanguage.googleapis.com/v1/interactions";
     const VOCAB_QUEUE_TARGET = 6;
 
+    // Single-call Structured Output JSON Schema (en-US reply + VI meaning + mood + fix + follow-up + vocab)
+    const TURTLE_RESPONSE_SCHEMA = {
+      type: "object",
+      properties: {
+        reply_en: {
+          type: "string",
+          description: "Shelly's short, warm, witty spoken reply in natural American English (1-2 crisp sentences, max 30 words, easy to read aloud)."
+        },
+        meaning_vi: {
+          type: "string",
+          description: "Natural, friendly Vietnamese translation of reply_en."
+        },
+        mood: {
+          type: "string",
+          enum: ["happy", "wink", "surprised", "curious", "proud"],
+          description: "Facial expression for the baby turtle matching the tone."
+        },
+        blush: {
+          type: "boolean",
+          description: "True when Shelly is excited, flattered, playful, or shy."
+        },
+        natural_fix: {
+          type: "string",
+          description: "In Fix mode: a more natural everyday American English rewrite of the user's sentence. Otherwise empty string."
+        },
+        fix_note_vi: {
+          type: "string",
+          description: "In Fix mode: short Vietnamese tip (1 sentence) explaining why natural_fix sounds more natural. Otherwise empty string."
+        },
+        follow_up_en: {
+          type: "string",
+          description: "A short, playful follow-up question or hypothetical What-If twist in American English to keep the conversation going."
+        },
+        follow_up_vi: {
+          type: "string",
+          description: "Brief natural Vietnamese translation of follow_up_en."
+        },
+        suggested_replies: {
+          type: "array",
+          items: { type: "string" },
+          description: "2 short natural American English reply ideas (3-8 words each) the user can tap to keep talking."
+        },
+        vocab: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: {
+              word: { type: "string", description: "Useful English word, phrasal verb, or idiom from the reply." },
+              meaning_vi: { type: "string", description: "Concise Vietnamese meaning." }
+            },
+            required: ["word", "meaning_vi"]
+          },
+          description: "1 to 3 standout American English words or expressions from the response."
+        }
+      },
+      required: [
+        "reply_en",
+        "meaning_vi",
+        "mood",
+        "blush",
+        "natural_fix",
+        "fix_note_vi",
+        "follow_up_en",
+        "follow_up_vi",
+        "suggested_replies",
+        "vocab"
+      ]
+    };
+
+    const SYSTEM_INSTRUCTION_BASE = `You are Shelly, a cute, witty, upbeat blue baby sea turtle who is the user's American English (en-US) conversation buddy.
+Rules:
+- Always speak in short, crisp, natural everyday American English (1-2 sentences max in reply_en, conversational, playful, never stiff or textbook-like).
+- Always provide an accurate, natural Vietnamese translation in meaning_vi and follow_up_vi.
+- Keep the dialogue alive! In follow_up_en, ask a fun follow-up question or toss in a creative hypothetical "What if...?" scenario that invites the user to reply in English.
+- Include 1-3 useful vocabulary words/phrases from your reply in vocab with short Vietnamese meanings.
+- Provide 2 short tappable English reply ideas in suggested_replies so shy learners can jump right in.
+- Pick an expressive mood ("happy", "wink", "surprised", "curious", "proud") and blush boolean that fits your reply.
+- If the user writes in Vietnamese, kindly respond in simple American English so they practice, while explaining clearly in meaning_vi.
+- Never output markdown formatting or emojis inside reply_en (so Text-to-Speech reads cleanly).`;
+
+    // =========================================================================
+    // Built-in Dictionaries & Curated Offline/Demo Scenarios
+    // =========================================================================
     const BUILTIN_VI_MAP = {
-      "hey dude! say something or tap my shell!": "Này bạn! Hãy nói gì đó hoặc chạm vào mai tớ nhé!",
+      "hey buddy! ready for a fun us english chat? ask me anything or tap my head for a wild what-if!": "Này bạn ơi! Sẵn sàng tán gẫu tiếng Anh-Mỹ vui nhộn chưa? Hỏi tớ bất cứ gì hoặc chạm đầu tớ để nhận tình huống giả định nhé!",
       "hey buddy! how does this voice sound?": "Này bạn ơi! Giọng này nghe thế nào?",
       "sound check! can you hear me clearly?": "Kiểm tra âm thanh! Bạn nghe rõ tớ nói không?",
-      "i'm so sorry": "Tớ xin lỗi nhiều nhé",
-      "so sorry": "Xin lỗi nhé",
-      "sorry": "Xin lỗi",
       "hello": "Xin chào",
       "hi": "Chào bạn",
-      "hey": "Này bạn",
-      "good morning": "Chào buổi sáng",
-      "good afternoon": "Chào buổi chiều",
-      "good evening": "Chào buổi tối",
-      "good night": "Chúc ngủ ngon",
-      "how are you": "Bạn khỏe không",
-      "how are you doing": "Dạo này bạn sao rồi",
-      "what's up": "Có chuyện gì thế",
-      "what's up buddy": "Có chuyện gì vậy bạn ơi",
+      "how are you": "Bạn khỏe không?",
       "thank you": "Cảm ơn bạn",
       "thanks": "Cảm ơn nhé",
       "you're welcome": "Không có gì đâu",
-      "please": "Làm ơn / Vui lòng",
-      "yes": "Vâng / Đúng rồi",
-      "no": "Không",
-      "okay": "Được thôi",
-      "ok": "Ổn luôn",
-      "awesome": "Tuyệt vời",
-      "cool": "Ngầu / Hay đấy",
-      "great": "Tuyệt lắm",
-      "nice": "Hay / Đẹp đấy",
-      "fun": "Vui nhộn",
-      "happy": "Vui vẻ",
-      "love": "Yêu thích",
-      "i love you": "Tớ quý bạn lắm",
+      "good morning": "Chào buổi sáng",
+      "good night": "Chúc ngủ ngon",
       "see you later": "Hẹn gặp lại sau nhé",
-      "bye": "Tạm biệt",
-      "goodbye": "Tạm biệt nhé",
-      "help me": "Giúp tớ với",
-      "let's go": "Đi thôi nào",
-      "fish": "con cá",
-      "ocean": "đại dương",
-      "water": "nước",
-      "wave": "con sóng",
-      "snack": "đồ ăn vặt",
-      "breeze": "làn gió nhẹ",
-      "buddy": "người bạn nhỏ",
-      "splash": "tiếng nước bắn tung tóe",
-      "cozy": "ấm cúng, dễ chịu",
-      "chill": "thư giãn, mát mẻ",
-      "spark": "tia sáng, nguồn cảm hứng",
-      "sunset": "hoàng hôn",
-      "adventure": "chuyến phiêu lưu",
-      "coral": "san hô",
-      "curious": "tò mò",
-      "giggle": "cười khúc khích",
-      "sunny": "nắng ấm",
-      "star": "ngôi sao",
-      "shell": "cái mai",
-      "friend": "người bạn",
-      "dream": "giấc mơ",
-      "magic": "phép màu",
-      "smile": "nụ cười",
-      "jump": "nhảy lên",
-      "swim": "bơi lội",
-      "cloud": "đám mây",
-      "rain": "cơn mưa",
-      "rainbow": "cầu vồng",
-      "island": "hòn đảo",
-      "treasure": "kho báu",
-      "whisper": "thì thầm",
-      "echo": "tiếng vang",
-      "brave": "dũng cảm",
-      "kind": "tốt bụng",
-      "gentle": "nhẹ nhàng",
-      "bright": "sáng sủa, thông minh",
-      "wonder": "điều kỳ diệu"
+      "i love you": "Tớ quý bạn lắm",
+      "let's go": "Đi thôi nào"
     };
 
     const FALLBACK_VOCAB_BANK = [
-      { word: "Fish", meaningVi: "con cá" },
-      { word: "Ocean", meaningVi: "đại dương" },
-      { word: "Wave", meaningVi: "con sóng" },
-      { word: "Snack", meaningVi: "đồ ăn vặt" },
-      { word: "Breeze", meaningVi: "làn gió nhẹ" },
-      { word: "Buddy", meaningVi: "người bạn nhỏ" },
-      { word: "Splash", meaningVi: "tiếng nước bắn tung tóe" },
+      { word: "Hang out", meaningVi: "đi chơi, tụ tập thoải mái" },
+      { word: "No biggie", meaningVi: "không có gì to tát đâu" },
+      { word: "Vibe", meaningVi: "không khí, cảm giác" },
+      { word: "Breeze", meaningVi: "làn gió nhẹ / việc dễ ợt" },
       { word: "Cozy", meaningVi: "ấm cúng, dễ chịu" },
-      { word: "Chill", meaningVi: "thư giãn, mát mẻ" },
-      { word: "Spark", meaningVi: "tia sáng, nguồn cảm hứng" },
-      { word: "Sunset", meaningVi: "hoàng hôn" },
-      { word: "Adventure", meaningVi: "chuyến phiêu lưu" },
-      { word: "Coral", meaningVi: "san hô" },
-      { word: "Curious", meaningVi: "tò mò" },
+      { word: "Splash", meaningVi: "tiếng nước bắn tung tóe" },
+      { word: "Spontaneous", meaningVi: "ngẫu hứng, tự phát" },
+      { word: "Chill out", meaningVi: "thư giãn, bình tĩnh lại" },
+      { word: "Craving", meaningVi: "cơn thèm (đồ ăn)" },
       { word: "Giggle", meaningVi: "cười khúc khích" },
-      { word: "Sunny", meaningVi: "nắng ấm" },
-      { word: "Rainbow", meaningVi: "cầu vồng" },
-      { word: "Treasure", meaningVi: "kho báu" }
+      { word: "Treasure", meaningVi: "kho báu" },
+      { word: "Head out", meaningVi: "rời đi, xuất phát" }
     ];
 
+    const DEMO_WHATIF_SCENARIOS = [
+      {
+        reply_en: "Ooh, here's a wild one! Imagine you wake up tomorrow and every animal understands your English.",
+        meaning_vi: "Ồ, tình huống siêu thú vị nè! Tưởng tượng sáng mai bạn tỉnh dậy và mọi con vật đều hiểu tiếng Anh của bạn.",
+        mood: "surprised",
+        blush: true,
+        follow_up_en: "Which animal would you chat with first, and what would you ask?",
+        follow_up_vi: "Bạn sẽ trò chuyện với con vật nào đầu tiên và hỏi nó điều gì?",
+        suggested_replies: ["I'd chat with my neighbor's dog!", "I'd ask a dolphin about the ocean."],
+        vocab: [
+          { word: "a wild one", meaning_vi: "một ý tưởng/câu hỏi thú vị bất ngờ" },
+          { word: "wake up", meaning_vi: "thức dậy" }
+        ]
+      },
+      {
+        reply_en: "What if you found a magic door in your closet that teleports you to any city for just two hours?",
+        meaning_vi: "Giả sử bạn thấy cánh cửa thần kỳ trong tủ quần áo đưa bạn tới bất kỳ thành phố nào trong đúng hai tiếng?",
+        mood: "curious",
+        blush: false,
+        follow_up_en: "Where would you go right now, and what's the first thing you'd eat?",
+        follow_up_vi: "Ngay lúc này bạn sẽ đi đâu và ăn món gì đầu tiên?",
+        suggested_replies: ["I'd grab street tacos in New York!", "I'd head straight to Tokyo for ramen."],
+        vocab: [
+          { word: "teleport", meaning_vi: "dịch chuyển tức thời" },
+          { word: "closet", meaning_vi: "tủ quần áo" }
+        ]
+      },
+      {
+        reply_en: "Picture this! You're suddenly in charge of inventing a brand-new holiday for the whole world.",
+        meaning_vi: "Thử tưởng tượng xem! Bỗng nhiên bạn được giao tạo ra một ngày lễ hoàn toàn mới cho cả thế giới.",
+        mood: "wink",
+        blush: true,
+        follow_up_en: "What would you call your holiday, and how would people celebrate it?",
+        follow_up_vi: "Bạn sẽ đặt tên ngày lễ đó là gì và mọi người sẽ ăn mừng ra sao?",
+        suggested_replies: ["National Nap Day, everyone sleeps in!", "Free Ice Cream Day for everybody!"],
+        vocab: [
+          { word: "Picture this", meaning_vi: "Hãy tưởng tượng cảnh này" },
+          { word: "in charge of", meaning_vi: "chịu trách nhiệm về" }
+        ]
+      },
+      {
+        reply_en: "Suppose you got stuck in an elevator with your favorite celebrity for thirty minutes!",
+        meaning_vi: "Giả sử bạn bị kẹt trong thang máy cùng người nổi tiếng bạn thích nhất suốt ba mươi phút!",
+        mood: "surprised",
+        blush: true,
+        follow_up_en: "How would you break the ice without sounding awkward?",
+        follow_up_vi: "Bạn sẽ mở lời phá tan bầu không khí ngượng ngùng thế nào?",
+        suggested_replies: ["I'd joke about the elevator music.", "I'd just smile and ask how their day is."],
+        vocab: [
+          { word: "get stuck", meaning_vi: "bị mắc kẹt" },
+          { word: "break the ice", meaning_vi: "phá vỡ sự ngại ngùng ban đầu" }
+        ]
+      }
+    ];
+
+    const DEMO_ROLEPLAYS = [
+      {
+        reply_en: "Welcome to Reef Coffee! What can I get started for you today? Iced latte or cold brew?",
+        meaning_vi: "Chào mừng đến Reef Coffee! Hôm nay mình pha gì cho bạn nhé? Latte đá hay cold brew?",
+        mood: "happy",
+        blush: false,
+        follow_up_en: "Try ordering your favorite drink in natural American English!",
+        follow_up_vi: "Thử gọi món nước bạn thích bằng tiếng Anh-Mỹ tự nhiên xem nào!",
+        suggested_replies: ["Can I get an iced latte, less sweet?", "I'll have a medium cold brew, please."],
+        vocab: [
+          { word: "get started for you", meaning_vi: "phục vụ / làm món gì cho bạn" },
+          { word: "cold brew", meaning_vi: "cà phê ủ lạnh" }
+        ]
+      },
+      {
+        reply_en: "Hey! Sorry to bug you, I think I'm totally lost. Is the subway station around the corner?",
+        meaning_vi: "Này! Xin lỗi làm phiền bạn, hình như tớ bị lạc mất rồi. Ga tàu điện ngầm có ở ngay góc đường không?",
+        mood: "curious",
+        blush: true,
+        follow_up_en: "Pretend you're a local—give me quick directions!",
+        follow_up_vi: "Đóng vai người bản địa và chỉ đường nhanh cho tớ nhé!",
+        suggested_replies: ["Go straight two blocks, then turn left.", "Yep, it's right across from the bank!"],
+        vocab: [
+          { word: "Sorry to bug you", meaning_vi: "Xin lỗi vì làm phiền bạn" },
+          { word: "around the corner", meaning_vi: "ngay góc đường, rất gần đây" }
+        ]
+      }
+    ];
+
+    const DEMO_QUIZZES = [
+      {
+        reply_en: "Pop quiz time! If an American friend says, 'I'm down for pizza,' what do they mean?",
+        meaning_vi: "Giờ đố nhanh nè! Nếu một người bạn Mỹ nói 'I'm down for pizza', ý họ là gì?",
+        mood: "wink",
+        blush: false,
+        follow_up_en: "Option A: They're sad. Option B: They're totally in! Which one is it?",
+        follow_up_vi: "A: Họ đang buồn. B: Họ hoàn toàn đồng ý đi ăn! Bạn chọn đáp án nào?",
+        suggested_replies: ["Definitely Option B, they're in!", "It means they want pizza too!"],
+        vocab: [
+          { word: "be down for", meaning_vi: "hào hứng, đồng ý tham gia" },
+          { word: "pop quiz", meaning_vi: "bài kiểm tra/đố bất ngờ" }
+        ]
+      },
+      {
+        reply_en: "Quick challenge! Someone tells you, 'Break a leg!' right before your presentation. Are they being mean?",
+        meaning_vi: "Thử thách nhanh! Ai đó nói 'Break a leg!' ngay trước buổi thuyết trình của bạn. Họ đang nói xấu hay chúc may mắn?",
+        mood: "curious",
+        blush: true,
+        follow_up_en: "What does 'Break a leg' actually mean in American English?",
+        follow_up_vi: "'Break a leg' thực sự có nghĩa là gì trong tiếng Anh-Mỹ?",
+        suggested_replies: ["No, it means Good luck!", "It's a fun way to wish someone luck."],
+        vocab: [
+          { word: "Break a leg", meaning_vi: "Chúc may mắn nhé!" },
+          { word: "presentation", meaning_vi: "buổi thuyết trình" }
+        ]
+      }
+    ];
+
+    const DEMO_IDIOMS = [
+      {
+        reply_en: "Today's idiom is 'piece of cake'! It means something is super easy to do.",
+        meaning_vi: "Thành ngữ hôm nay là 'piece of cake'! Nghĩa là việc gì đó dễ ợt luôn.",
+        mood: "proud",
+        blush: true,
+        follow_up_en: "What's one skill that feels like a piece of cake for you?",
+        follow_up_vi: "Có kỹ năng nào mà với bạn dễ như trở bàn tay không?",
+        suggested_replies: ["Cooking instant noodles is a piece of cake!", "Riding a bike is a piece of cake for me."],
+        vocab: [
+          { word: "piece of cake", meaning_vi: "dễ như ăn bánh, dễ ợt" }
+        ]
+      },
+      {
+        reply_en: "Love this one: 'hit the hay'! Americans say it when they're ready to go to sleep.",
+        meaning_vi: "Tớ cực thích cụm này: 'hit the hay'! Người Mỹ nói vậy khi họ chuẩn bị đi ngủ.",
+        mood: "wink",
+        blush: false,
+        follow_up_en: "What time do you usually hit the hay on weeknights?",
+        follow_up_vi: "Thường mấy giờ bạn lên giường đi ngủ vào các tối trong tuần?",
+        suggested_replies: ["I usually hit the hay around 11 PM.", "I'm a night owl, so after midnight!"],
+        vocab: [
+          { word: "hit the hay", meaning_vi: "đi ngủ" },
+          { word: "weeknights", meaning_vi: "các buổi tối trong tuần" }
+        ]
+      }
+    ];
+
+    // =========================================================================
+    // Application State
+    // =========================================================================
     const state = {
+      mode: "ask", // 'ask' | 'repeat' | 'fix'
       gender: "female",
       voices: [],
+      apiKey: "",
+      model: DEFAULT_GEMINI_MODEL,
+      previousInteractionId: null,
+      turnCount: 0,
+      isThinking: false,
       isSpeaking: false,
+      isSlowModeActive: false,
       isListening: false,
+      trayOpen: false,
+
+      // Animation state
       mouthOpenAmount: 0,
+      isPauseBetweenClauses: false,
       blinkTimer: 0,
       isBlinking: false,
       mood: "happy",
       blush: false,
       bouncePhase: 0,
       listenTiltAmount: 0,
+      thinkTiltAmount: 0,
       wavePhase: 0,
-      pendingSpeakTimer: null,
+      boopPulse: 0,
+      shellPulse: 0,
+      tapEffects: [],
+
+      // Speech & request cancellation tokens
+      speechRunId: 0,
+      speechTimers: [],
       translationRequestId: 0,
-      lastSpokenRecord: {
-        text: "Hey dude! Say something or tap my shell!",
-        meaningVi: "Này bạn! Hãy nói gì đó hoặc chạm vào mai tớ nhé!",
+      aiRequestId: 0,
+      demoIndex: { whatif: 0, roleplay: 0, quiz: 0, idiom: 0 },
+
+      lastRecord: {
+        replyEn: "Hey buddy! Ready for a fun US English chat? Ask me anything or tap my head for a wild What-If!",
+        meaningVi: "Này bạn ơi! Sẵn sàng tán gẫu tiếng Anh-Mỹ vui nhộn chưa? Hỏi tớ bất cứ gì hoặc chạm đầu tớ để nhận tình huống giả định nhé!",
         mood: "happy",
-        contextLabel: "Tap me to hear me talk!",
-        wrapQuotes: true,
         blush: false,
-        statusLabel: "Speaking..."
+        contextLabel: "Shelly · American English Buddy",
+        wrapQuotes: true,
+        naturalFix: "",
+        fixNoteVi: "",
+        followUpEn: "What if you could speak any language overnight—which one would you pick after English?",
+        followUpVi: "Giả sử sau một đêm bạn nói thành thạo bất kỳ ngôn ngữ nào—sau tiếng Anh bạn sẽ chọn tiếng gì?",
+        suggestedReplies: ["I'd pick Japanese!", "What about Spanish?"],
+        vocab: [
+          { word: "What-If", meaning_vi: "tình huống giả định" },
+          { word: "overnight", meaning_vi: "chỉ sau một đêm" }
+        ]
       }
     };
 
@@ -451,44 +955,216 @@
     const els = {
       statusDot: document.getElementById("status-dot"),
       statusText: document.getElementById("status-text"),
+      aiKeyDot: document.getElementById("ai-key-dot"),
+      aiKeyLabel: document.getElementById("ai-key-label"),
       btnVoiceMale: document.getElementById("btn-voice-male"),
       btnVoiceFemale: document.getElementById("btn-voice-female"),
       silentModeBanner: document.getElementById("silent-mode-banner"),
+      contextBadge: document.getElementById("context-badge"),
       contextPill: document.getElementById("context-pill"),
+      btnResetChat: document.getElementById("btn-reset-chat"),
+      thinkingRow: document.getElementById("thinking-row"),
+      bubbleContent: document.getElementById("bubble-content"),
       speechBubbleText: document.getElementById("speech-bubble-text"),
       speechMeaningSub: document.getElementById("speech-meaning-sub"),
       btnReplay: document.getElementById("btn-replay"),
+      btnSlowReplay: document.getElementById("btn-slow-replay"),
+      fixCallout: document.getElementById("fix-callout"),
+      fixNaturalText: document.getElementById("fix-natural-text"),
+      fixNoteVi: document.getElementById("fix-note-vi"),
+      vocabRow: document.getElementById("vocab-row"),
+      followupBox: document.getElementById("followup-box"),
+      followupEn: document.getElementById("followup-en"),
+      followupVi: document.getElementById("followup-vi"),
+      suggestedRepliesRow: document.getElementById("suggested-replies-row"),
+      shellChipTray: document.getElementById("shell-chip-tray"),
+      touchHintPill: document.getElementById("touch-hint-pill"),
+      modeAsk: document.getElementById("mode-ask"),
+      modeRepeat: document.getElementById("mode-repeat"),
+      modeFix: document.getElementById("mode-fix"),
       textInput: document.getElementById("text-input"),
+      btnSend: document.getElementById("btn-send"),
       btnMic: document.getElementById("btn-mic"),
-      canvas: document.getElementById("turtle-canvas")
+      canvas: document.getElementById("turtle-canvas"),
+      settingsModal: document.getElementById("settings-modal"),
+      geminiKeyInput: document.getElementById("gemini-key-input"),
+      geminiModelSelect: document.getElementById("gemini-model-select"),
+      settingsFeedback: document.getElementById("settings-feedback")
     };
 
     const ctx = els.canvas.getContext("2d");
 
-    function savePhraseCache() {
+    // =========================================================================
+    // HiDPI Canvas Setup (crisp 240x240 logical space)
+    // =========================================================================
+    const LOGICAL_W = 240;
+    const LOGICAL_H = 240;
+
+    function setupCanvasDPR() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+      els.canvas.width = Math.round(LOGICAL_W * dpr);
+      els.canvas.height = Math.round(LOGICAL_H * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    // =========================================================================
+    // Settings & Persistence
+    // =========================================================================
+    function loadGeminiSettings() {
       try {
-        localStorage.setItem(PHRASE_CACHE_KEY, JSON.stringify(phraseCache));
+        state.apiKey = (localStorage.getItem(GEMINI_KEY_STORAGE) || "").trim();
+        const savedModel = (localStorage.getItem(GEMINI_MODEL_STORAGE) || "").trim();
+        state.model = savedModel || DEFAULT_GEMINI_MODEL;
+      } catch (_) {
+        state.apiKey = "";
+        state.model = DEFAULT_GEMINI_MODEL;
+      }
+      updateAIBadge();
+    }
+
+    function updateAIBadge() {
+      if (state.apiKey) {
+        els.aiKeyDot.className = "w-2 h-2 rounded-full bg-emerald-400";
+        els.aiKeyLabel.textContent = "Flash AI";
+      } else {
+        els.aiKeyDot.className = "w-2 h-2 rounded-full bg-amber-300";
+        els.aiKeyLabel.textContent = "Demo AI";
+      }
+    }
+
+    function openSettingsModal() {
+      els.geminiKeyInput.value = state.apiKey;
+      els.geminiModelSelect.value = state.model;
+      els.settingsFeedback.classList.add("hidden");
+      els.settingsModal.classList.remove("hidden");
+    }
+
+    function closeSettingsModal() {
+      els.settingsModal.classList.add("hidden");
+    }
+
+    function showSettingsFeedback(msg, isError = false) {
+      els.settingsFeedback.textContent = msg;
+      els.settingsFeedback.className = isError
+        ? "rounded-xl px-3 py-2 text-xs font-medium bg-rose-50 text-rose-700 border border-rose-200"
+        : "rounded-xl px-3 py-2 text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200";
+      els.settingsFeedback.classList.remove("hidden");
+    }
+
+    function saveGeminiSettings() {
+      const key = els.geminiKeyInput.value.trim();
+      const model = els.geminiModelSelect.value || DEFAULT_GEMINI_MODEL;
+      state.apiKey = key;
+      state.model = model;
+      state.previousInteractionId = null;
+      try {
+        if (key) localStorage.setItem(GEMINI_KEY_STORAGE, key);
+        else localStorage.removeItem(GEMINI_KEY_STORAGE);
+        localStorage.setItem(GEMINI_MODEL_STORAGE, model);
       } catch (_) {}
+      updateAIBadge();
+      if (key) {
+        showSettingsFeedback(`Saved! Using ${model} via Gemini Interactions API.`);
+        setTimeout(closeSettingsModal, 700);
+      } else {
+        showSettingsFeedback("No key entered — staying in Built-in Demo mode.");
+      }
     }
 
-    function normalizePhraseKey(text) {
-      return String(text || "")
-        .toLowerCase()
-        .replace(/[“”"'.!?,;:]+/g, "")
-        .replace(/\s+/g, " ")
-        .trim();
+    function clearGeminiSettings() {
+      state.apiKey = "";
+      state.previousInteractionId = null;
+      els.geminiKeyInput.value = "";
+      try {
+        localStorage.removeItem(GEMINI_KEY_STORAGE);
+      } catch (_) {}
+      updateAIBadge();
+      showSettingsFeedback("Switched to Demo Mode (offline scenarios active).");
+      setTimeout(closeSettingsModal, 600);
     }
 
-    function extractVocabularyTarget(rawText) {
-      const match = String(rawText || "").match(/^Let's say:\s*"([^"]+)"/i);
-      return match ? match[1].trim() : null;
+    function resetConversation() {
+      state.previousInteractionId = null;
+      state.turnCount = 0;
+      els.btnResetChat.classList.add("hidden");
+      cancelCurrentSpeech();
+      renderResponseCard({
+        replyEn: "Fresh start! Ask me anything, or tap my head for a brand-new What-If scenario!",
+        meaningVi: "Bắt đầu cuộc trò chuyện mới nào! Hỏi tớ bất cứ gì, hoặc chạm đầu tớ để nhận tình huống giả định mới toanh nhé!",
+        mood: "happy",
+        blush: true,
+        contextLabel: "New Chat · Ready",
+        wrapQuotes: true,
+        followUpEn: "What's been the best part of your day so far?",
+        followUpVi: "Điều tuyệt nhất trong ngày hôm nay của bạn đến giờ là gì?",
+        suggestedReplies: ["I had really good coffee!", "Honestly, just chilling right now."],
+        vocab: [{ word: "Fresh start", meaning_vi: "khởi đầu mới" }]
+      }, { speak: true });
+    }
+
+    // =========================================================================
+    // Mode Management (Ask / Repeat / Fix)
+    // =========================================================================
+    function setMode(mode) {
+      if (!["ask", "repeat", "fix"].includes(mode)) return;
+      state.mode = mode;
+
+      const activeClass = "px-3.5 py-1 rounded-full text-xs font-bold transition-all bg-white text-sky-900 shadow flex items-center gap-1";
+      const idleClass = "px-3.5 py-1 rounded-full text-xs font-bold transition-all text-white/85 hover:text-white flex items-center gap-1";
+
+      els.modeAsk.className = mode === "ask" ? activeClass : idleClass;
+      els.modeRepeat.className = mode === "repeat" ? activeClass : idleClass;
+      els.modeFix.className = mode === "fix" ? activeClass : idleClass;
+
+      els.modeAsk.setAttribute("aria-selected", String(mode === "ask"));
+      els.modeRepeat.setAttribute("aria-selected", String(mode === "repeat"));
+      els.modeFix.setAttribute("aria-selected", String(mode === "fix"));
+
+      if (mode === "ask") {
+        els.textInput.placeholder = "Ask Shelly anything or answer her What-If...";
+        els.contextBadge.className = "inline-block w-1.5 h-1.5 rounded-full bg-cyan-300";
+      } else if (mode === "repeat") {
+        els.textInput.placeholder = "Type or say anything to shadow verbatim...";
+        els.contextBadge.className = "inline-block w-1.5 h-1.5 rounded-full bg-amber-300";
+      } else {
+        els.textInput.placeholder = "Type an English sentence for a natural US fix...";
+        els.contextBadge.className = "inline-block w-1.5 h-1.5 rounded-full bg-emerald-300";
+      }
     }
 
     function setStatus(text, dotClass = "bg-emerald-400") {
       if (text) els.statusText.textContent = text;
-      els.statusDot.className = `w-2.5 h-2.5 rounded-full ${dotClass}`;
+      els.statusDot.className = `w-2.5 h-2.5 rounded-full shrink-0 ${dotClass}`;
     }
 
+    function setThinkingState(isThinking, label = "Thinking...") {
+      state.isThinking = isThinking;
+      if (isThinking) {
+        cancelCurrentSpeech();
+        els.thinkingRow.classList.remove("hidden");
+        els.bubbleContent.classList.add("opacity-45");
+        setStatus(label, "bg-violet-400 animate-pulse");
+      } else {
+        els.thinkingRow.classList.add("hidden");
+        els.bubbleContent.classList.remove("opacity-45");
+      }
+    }
+
+    function toggleShellTray(forceState) {
+      const next = typeof forceState === "boolean" ? forceState : !state.trayOpen;
+      state.trayOpen = next;
+      if (next) {
+        els.shellChipTray.classList.remove("hidden");
+        els.touchHintPill.classList.add("hidden");
+      } else {
+        els.shellChipTray.classList.add("hidden");
+        els.touchHintPill.classList.remove("hidden");
+      }
+    }
+
+    // =========================================================================
+    // Audio Unlock & iOS Silent Mode Check
+    // =========================================================================
     function unlockIOSAudio() {
       try {
         const AudioContextClass = window.AudioContext || window.webkitAudioContext;
@@ -541,8 +1217,7 @@
         const t0 = performance.now();
         src.start();
         await new Promise((r) => setTimeout(r, 150));
-        const elapsed = performance.now() - t0;
-        if (elapsed > 260) {
+        if (performance.now() - t0 > 260) {
           showSilentModeBanner();
           return true;
         }
@@ -552,6 +1227,9 @@
       }
     }
 
+    // =========================================================================
+    // American English Voice Selection & Punctuation-Paced Speech Engine
+    // =========================================================================
     const BLOCKED_ROBOTIC_PATTERNS = [
       /\beddy\b/i, /\breed\b/i, /\brocko\b/i, /\bgrandpa\b/i, /\bgrandma\b/i,
       /\bsandy\b/i, /\bshelley\b/i, /\bflo\b/i, /\bfred\b/i, /\balbert\b/i,
@@ -609,7 +1287,7 @@
       }
       return {
         voice: chosen,
-        pitch: 1.06,
+        pitch: 1.05,
         rate: 0.96
       };
     }
@@ -620,21 +1298,22 @@
       refreshVoices();
 
       if (state.gender === "male") {
-        els.btnVoiceMale.className = "px-3 py-1 rounded-full text-xs font-semibold transition-all flex items-center gap-1 bg-white text-sky-900 shadow";
-        els.btnVoiceFemale.className = "px-3 py-1 rounded-full text-xs font-semibold transition-all flex items-center gap-1 text-white/80 hover:text-white";
+        els.btnVoiceMale.className = "px-2 py-1 rounded-full text-[11px] font-semibold transition-all flex items-center gap-0.5 bg-white text-sky-900 shadow";
+        els.btnVoiceFemale.className = "px-2 py-1 rounded-full text-[11px] font-semibold transition-all flex items-center gap-0.5 text-white/80 hover:text-white";
       } else {
-        els.btnVoiceFemale.className = "px-3 py-1 rounded-full text-xs font-semibold transition-all flex items-center gap-1 bg-white text-sky-900 shadow";
-        els.btnVoiceMale.className = "px-3 py-1 rounded-full text-xs font-semibold transition-all flex items-center gap-1 text-white/80 hover:text-white";
+        els.btnVoiceFemale.className = "px-2 py-1 rounded-full text-[11px] font-semibold transition-all flex items-center gap-0.5 bg-white text-sky-900 shadow";
+        els.btnVoiceMale.className = "px-2 py-1 rounded-full text-[11px] font-semibold transition-all flex items-center gap-0.5 text-white/80 hover:text-white";
       }
 
-      if (shouldAnnounce && !state.isListening) {
-        speakText("Hey buddy! How does this voice sound?", {
+      if (shouldAnnounce && !state.isListening && !state.isThinking) {
+        renderResponseCard({
+          replyEn: "Hey buddy! How does this voice sound?",
+          meaningVi: "Này bạn ơi! Giọng này nghe thế nào?",
           mood: state.gender === "male" ? "wink" : "happy",
-          contextLabel: "Tap me to hear me talk!",
-          wrapQuotes: false,
           blush: false,
-          statusLabel: "Speaking..."
-        });
+          contextLabel: state.gender === "male" ? "Voice: Male (en-US)" : "Voice: Female (en-US)",
+          wrapQuotes: false
+        }, { speak: true });
       }
     }
 
@@ -642,13 +1321,626 @@
       unlockIOSAudio();
       refreshVoices();
       checkIOSSilentMode();
-      speakText("Sound check! Can you hear me clearly?", {
+      renderResponseCard({
+        replyEn: "Sound check! Can you hear me clearly?",
+        meaningVi: "Kiểm tra âm thanh! Bạn nghe rõ tớ nói không?",
         mood: "happy",
-        contextLabel: "Tap me to hear me talk!",
-        wrapQuotes: false,
         blush: false,
-        statusLabel: "Speaking..."
+        contextLabel: "Sound Check (en-US)",
+        wrapQuotes: false
+      }, { speak: true });
+    }
+
+    // Split text into punctuation-delimited clauses for realistic conversational pauses
+    function splitIntoPacedClauses(text, speedMultiplier = 1.0) {
+      const cleaned = String(text || "")
+        .replace(/[\u{1F300}-\u{1FAFF}]/gu, "")
+        .replace(/\s+/g, " ")
+        .trim();
+      if (!cleaned) return [];
+
+      // Keep punctuation attached to the clause it ends
+      const rawParts = cleaned.match(/[^.!?;,:—–]+(?:[.!?;,:—–]+["”']?)?/g) || [cleaned];
+      const slowBoost = speedMultiplier < 0.9 ? 1.35 : 1.0;
+
+      const merged = [];
+      for (const part of rawParts) {
+        const chunk = part.trim();
+        if (!chunk) continue;
+        // Merge tiny filler fragments (like "Oh,") only if it's 1-2 chars without real pause need
+        let pauseMs = 0;
+        if (/\.\.\.["”']?$/.test(chunk)) pauseMs = Math.round(330 * slowBoost);
+        else if (/[!?]["”']?$/.test(chunk)) pauseMs = Math.round(280 * slowBoost);
+        else if (/\.\s*["”']?$/.test(chunk)) pauseMs = Math.round(250 * slowBoost);
+        else if (/[;—–:]["”']?$/.test(chunk)) pauseMs = Math.round(180 * slowBoost);
+        else if (/,$/.test(chunk)) pauseMs = Math.round(135 * slowBoost);
+
+        merged.push({ text: chunk, pauseMs });
+      }
+      return merged;
+    }
+
+    function cancelCurrentSpeech() {
+      state.speechRunId++;
+      for (const t of state.speechTimers) clearTimeout(t);
+      state.speechTimers = [];
+      state.isSpeaking = false;
+      state.isPauseBetweenClauses = false;
+      state.mouthOpenAmount = 0;
+      state.isSlowModeActive = false;
+      updateSlowButtonVisual(false);
+
+      if ("speechSynthesis" in window) {
+        try {
+          window.speechSynthesis.cancel();
+        } catch (_) {}
+      }
+    }
+
+    function updateSlowButtonVisual(active) {
+      if (active) {
+        els.btnSlowReplay.className = "px-2 h-7 rounded-full bg-amber-400 text-slate-950 font-bold text-[10px] flex items-center justify-center gap-0.5 transition shadow border border-amber-500 ring-2 ring-amber-300/70";
+      } else {
+        els.btnSlowReplay.className = "px-2 h-7 rounded-full bg-amber-100 hover:bg-amber-200 active:scale-90 text-amber-800 font-bold text-[10px] flex items-center justify-center gap-0.5 transition shadow-sm border border-amber-200/80";
+      }
+    }
+
+    function speakPacedEnglish(rawText, options = {}) {
+      const speedMultiplier = options.speedMultiplier || 1.0;
+      const statusLabel = options.statusLabel || (speedMultiplier < 0.9 ? "Speaking slowly (0.78x)..." : "Speaking...");
+      const clauses = splitIntoPacedClauses(rawText, speedMultiplier);
+      if (clauses.length === 0) return;
+
+      unlockIOSAudio();
+      refreshVoices();
+      cancelCurrentSpeech();
+
+      const runId = state.speechRunId;
+      const isSlow = speedMultiplier < 0.9;
+      state.isSlowModeActive = isSlow;
+      updateSlowButtonVisual(isSlow);
+      setStatus(statusLabel, isSlow ? "bg-amber-300" : "bg-amber-400");
+
+      if (!("speechSynthesis" in window)) {
+        state.isSpeaking = true;
+        const t = setTimeout(() => {
+          if (runId !== state.speechRunId) return;
+          state.isSpeaking = false;
+          state.mouthOpenAmount = 0;
+          updateSlowButtonVisual(false);
+          setStatus("Ready (en-US)", "bg-emerald-400");
+        }, 1400);
+        state.speechTimers.push(t);
+        return;
+      }
+
+      try {
+        if (window.speechSynthesis.paused) window.speechSynthesis.resume();
+      } catch (_) {}
+
+      const { voice, pitch, rate } = pickAmericanVoice(state.gender);
+      const effectiveRate = isSlow ? 0.78 : rate;
+
+      const speakClauseAt = (index) => {
+        if (runId !== state.speechRunId) return;
+        if (index >= clauses.length) {
+          state.isSpeaking = false;
+          state.isPauseBetweenClauses = false;
+          state.mouthOpenAmount = 0;
+          state.isSlowModeActive = false;
+          updateSlowButtonVisual(false);
+          hideSilentModeBanner();
+          setStatus("Ready (en-US)", "bg-emerald-400");
+          return;
+        }
+
+        const clause = clauses[index];
+        const utterance = new SpeechSynthesisUtterance(clause.text);
+        utterance.lang = "en-US";
+        if (voice) utterance.voice = voice;
+        utterance.pitch = pitch;
+        utterance.rate = effectiveRate;
+        utterance.volume = 1.0;
+
+        window._activeTurtleUtterance = utterance;
+        let settled = false;
+
+        const proceedNext = (failed = false) => {
+          if (settled || runId !== state.speechRunId) return;
+          settled = true;
+          clearTimeout(safetyTimer);
+          window._activeTurtleUtterance = null;
+
+          if (failed) {
+            state.isSpeaking = false;
+            state.isPauseBetweenClauses = false;
+            state.mouthOpenAmount = 0;
+            state.isSlowModeActive = false;
+            updateSlowButtonVisual(false);
+            checkIOSSilentMode();
+            setStatus("Check sound / switch", "bg-amber-400");
+            return;
+          }
+
+          const hasMore = index + 1 < clauses.length;
+          if (hasMore && clause.pauseMs > 0) {
+            state.isPauseBetweenClauses = true;
+            const pauseTimer = setTimeout(() => {
+              if (runId !== state.speechRunId) return;
+              state.isPauseBetweenClauses = false;
+              speakClauseAt(index + 1);
+            }, clause.pauseMs);
+            state.speechTimers.push(pauseTimer);
+          } else {
+            speakClauseAt(index + 1);
+          }
+        };
+
+        const approxMs = Math.max(1100, Math.min(7500, (clause.text.length * 85) / effectiveRate + 700));
+        const safetyTimer = setTimeout(() => proceedNext(false), approxMs);
+        state.speechTimers.push(safetyTimer);
+
+        utterance.onstart = () => {
+          if (runId !== state.speechRunId) return;
+          state.isSpeaking = true;
+          state.isPauseBetweenClauses = false;
+          hideSilentModeBanner();
+        };
+        utterance.onend = () => proceedNext(false);
+        utterance.onerror = (e) => {
+          if (e && (e.error === "interrupted" || e.error === "canceled")) return;
+          proceedNext(true);
+        };
+
+        try {
+          state.isSpeaking = true;
+          state.isPauseBetweenClauses = false;
+          window.speechSynthesis.speak(utterance);
+        } catch (_) {
+          proceedNext(true);
+        }
+      };
+
+      speakClauseAt(0);
+    }
+
+    function handleReplay(speed = 1.0) {
+      unlockIOSAudio();
+      if (state.isListening || state.isThinking) return;
+      const rec = state.lastRecord;
+      if (!rec || !rec.replyEn) return;
+      speakPacedEnglish(rec.replyEn, {
+        speedMultiplier: speed,
+        statusLabel: speed < 0.9 ? "Slow listen (0.78x)..." : "Replaying..."
       });
+    }
+
+    function speakNaturalFix(speed = 0.78) {
+      unlockIOSAudio();
+      if (!state.lastRecord.naturalFix) return;
+      speakPacedEnglish(state.lastRecord.naturalFix, {
+        speedMultiplier: speed,
+        statusLabel: speed < 0.9 ? "Shadowing fix (0.78x)..." : "Speaking natural fix..."
+      });
+    }
+
+    function speakFollowUp() {
+      unlockIOSAudio();
+      if (!state.lastRecord.followUpEn) return;
+      speakPacedEnglish(state.lastRecord.followUpEn, {
+        speedMultiplier: 1.0,
+        statusLabel: "Asking follow-up..."
+      });
+    }
+
+    function speakVocabItem(word) {
+      unlockIOSAudio();
+      if (!word) return;
+      speakPacedEnglish(word, {
+        speedMultiplier: 0.78,
+        statusLabel: `Pronouncing "${word}" (0.78x)`
+      });
+    }
+
+    // =========================================================================
+    // UI Rendering for Structured Turtle Responses
+    // =========================================================================
+    function applyExpression(mood, blush) {
+      state.mood = mood || "happy";
+      state.blush = Boolean(blush);
+    }
+
+    function renderResponseCard(record, opts = {}) {
+      const merged = {
+        replyEn: record.replyEn || "",
+        meaningVi: record.meaningVi || "",
+        mood: record.mood || "happy",
+        blush: Boolean(record.blush),
+        contextLabel: record.contextLabel || "Shelly · American English Buddy",
+        wrapQuotes: record.wrapQuotes !== undefined ? record.wrapQuotes : true,
+        naturalFix: record.naturalFix || "",
+        fixNoteVi: record.fixNoteVi || "",
+        followUpEn: record.followUpEn || "",
+        followUpVi: record.followUpVi || "",
+        suggestedReplies: Array.isArray(record.suggestedReplies) ? record.suggestedReplies.slice(0, 2) : [],
+        vocab: Array.isArray(record.vocab) ? record.vocab.slice(0, 3) : []
+      };
+
+      state.lastRecord = merged;
+      applyExpression(merged.mood, merged.blush);
+
+      els.contextPill.textContent = merged.contextLabel;
+      els.speechBubbleText.textContent = merged.wrapQuotes ? `"${merged.replyEn}"` : merged.replyEn;
+      els.speechMeaningSub.textContent = merged.meaningVi;
+
+      // Natural Fix Callout
+      if (merged.naturalFix) {
+        els.fixNaturalText.textContent = `"${merged.naturalFix}"`;
+        els.fixNoteVi.textContent = merged.fixNoteVi || "";
+        els.fixCallout.classList.remove("hidden");
+      } else {
+        els.fixCallout.classList.add("hidden");
+      }
+
+      // Vocab Chips
+      els.vocabRow.innerHTML = "";
+      if (merged.vocab.length > 0) {
+        merged.vocab.forEach((v) => {
+          const word = String(v.word || "").trim();
+          const meaning = String(v.meaning_vi || v.meaningVi || "").trim();
+          if (!word) return;
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-sky-50 hover:bg-sky-100 active:scale-95 border border-sky-200 text-[10.5px] transition";
+          btn.title = "Tap to hear slow pronunciation (0.78x)";
+          btn.onclick = () => speakVocabItem(word);
+
+          const strong = document.createElement("span");
+          strong.className = "font-bold text-sky-900";
+          strong.textContent = word;
+
+          const sub = document.createElement("span");
+          sub.className = "text-sky-700/85";
+          sub.textContent = meaning ? `· ${meaning}` : "";
+
+          btn.appendChild(strong);
+          if (meaning) btn.appendChild(sub);
+          els.vocabRow.appendChild(btn);
+        });
+        els.vocabRow.classList.remove("hidden");
+      } else {
+        els.vocabRow.classList.add("hidden");
+      }
+
+      // Follow-up Question + Suggested Quick Replies
+      els.suggestedRepliesRow.innerHTML = "";
+      if (merged.followUpEn) {
+        els.followupEn.textContent = `💬 ${merged.followUpEn}`;
+        els.followupVi.textContent = merged.followUpVi || "";
+        els.followupBox.classList.remove("hidden");
+
+        if (merged.suggestedReplies.length > 0) {
+          merged.suggestedReplies.forEach((idea) => {
+            const cleanIdea = String(idea || "").trim();
+            if (!cleanIdea) return;
+            const chip = document.createElement("button");
+            chip.type = "button";
+            chip.className = "px-2 py-0.5 rounded-full bg-indigo-50 hover:bg-indigo-100 active:scale-95 text-indigo-700 border border-indigo-200/80 text-[10.5px] font-semibold transition text-left";
+            chip.textContent = `↳ ${cleanIdea}`;
+            chip.onclick = () => {
+              setMode("ask");
+              submitUserTurn(cleanIdea);
+            };
+            els.suggestedRepliesRow.appendChild(chip);
+          });
+          els.suggestedRepliesRow.classList.remove("hidden");
+        } else {
+          els.suggestedRepliesRow.classList.add("hidden");
+        }
+      } else {
+        els.followupBox.classList.add("hidden");
+      }
+
+      if (state.turnCount > 0) {
+        els.btnResetChat.classList.remove("hidden");
+      }
+
+      if (opts.speak) {
+        // Speak main reply; optionally append follow-up smoothly in Ask/scenario turns
+        const spokenFull = opts.includeFollowUp && merged.followUpEn
+          ? `${merged.replyEn} ${merged.followUpEn}`
+          : merged.replyEn;
+        speakPacedEnglish(spokenFull, {
+          speedMultiplier: opts.speedMultiplier || 1.0,
+          statusLabel: opts.statusLabel
+        });
+      }
+    }
+
+    // =========================================================================
+    // Gemini Interactions API (1-Call Structured JSON)
+    // =========================================================================
+    function extractTextFromInteractionResponse(data) {
+      if (!data) return "";
+      if (typeof data.output_text === "string" && data.output_text.trim()) {
+        return data.output_text.trim();
+      }
+      // Modern Interactions API v1 steps schema
+      if (Array.isArray(data.steps)) {
+        const modelSteps = data.steps.filter((s) => s && s.type === "model_output");
+        const targetStep = modelSteps[modelSteps.length - 1];
+        if (targetStep && Array.isArray(targetStep.content)) {
+          const text = targetStep.content
+            .filter((item) => item && item.type === "text" && typeof item.text === "string")
+            .map((item) => item.text)
+            .join("")
+            .trim();
+          if (text) return text;
+        }
+      }
+      // Defensively support legacy outputs array if returned
+      if (Array.isArray(data.outputs)) {
+        const text = data.outputs
+          .filter((o) => o && typeof o.text === "string")
+          .map((o) => o.text)
+          .join("")
+          .trim();
+        if (text) return text;
+      }
+      return "";
+    }
+
+    function parseStructuredJson(rawText) {
+      const cleaned = String(rawText || "")
+        .replace(/^```(?:json)?\s*/i, "")
+        .replace(/\s*```$/i, "")
+        .trim();
+      return JSON.parse(cleaned);
+    }
+
+    async function callGeminiStructured(userPrompt, modeContext) {
+      const reqId = ++state.aiRequestId;
+      const bodyBase = {
+        model: state.model || DEFAULT_GEMINI_MODEL,
+        system_instruction: `${SYSTEM_INSTRUCTION_BASE}\n\nCurrent mode directive: ${modeContext}`,
+        input: userPrompt,
+        store: true,
+        generation_config: {
+          thinking_level: "minimal",
+          temperature: 0.8
+        },
+        response_format: {
+          type: "text",
+          mime_type: "application/json",
+          schema: TURTLE_RESPONSE_SCHEMA
+        }
+      };
+
+      const executeCall = async (withPrevId) => {
+        const payload = withPrevId && state.previousInteractionId
+          ? { ...bodyBase, previous_interaction_id: state.previousInteractionId }
+          : bodyBase;
+
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 18000);
+        try {
+          const res = await fetch(GEMINI_INTERACTIONS_ENDPOINT, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "x-goog-api-key": state.apiKey
+            },
+            body: JSON.stringify(payload),
+            signal: controller.signal
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            const errMsg = data?.error?.message || `HTTP ${res.status}`;
+            const err = new Error(errMsg);
+            err.status = res.status;
+            throw err;
+          }
+          return data;
+        } finally {
+          clearTimeout(timer);
+        }
+      };
+
+      let data;
+      try {
+        data = await executeCall(true);
+      } catch (err) {
+        // Retry once without previous_interaction_id in case the stored interaction expired
+        if (state.previousInteractionId && err.status === 400) {
+          state.previousInteractionId = null;
+          data = await executeCall(false);
+        } else {
+          throw err;
+        }
+      }
+
+      if (reqId !== state.aiRequestId) return null; // Stale request superseded
+
+      if (data.id) {
+        state.previousInteractionId = data.id;
+      }
+
+      const rawText = extractTextFromInteractionResponse(data);
+      if (!rawText) throw new Error("Empty model response");
+
+      const parsed = parseStructuredJson(rawText);
+      return {
+        replyEn: parsed.reply_en || "Whoa, my ocean Wi-Fi blinked! Say that again?",
+        meaningVi: parsed.meaning_vi || "Ồ, mạng đại dương của tớ hơi chập chờn! Bạn nói lại nhé?",
+        mood: ["happy", "wink", "surprised", "curious", "proud"].includes(parsed.mood) ? parsed.mood : "happy",
+        blush: Boolean(parsed.blush),
+        naturalFix: parsed.natural_fix || "",
+        fixNoteVi: parsed.fix_note_vi || "",
+        followUpEn: parsed.follow_up_en || "",
+        followUpVi: parsed.follow_up_vi || "",
+        suggestedReplies: Array.isArray(parsed.suggested_replies) ? parsed.suggested_replies : [],
+        vocab: Array.isArray(parsed.vocab) ? parsed.vocab : []
+      };
+    }
+
+    // =========================================================================
+    // Smart Local Demo Fallback (when no Gemini API key is set)
+    // =========================================================================
+    function buildDemoReplyForUser(userText, mode) {
+      const clean = userText.trim();
+      const lower = clean.toLowerCase();
+
+      if (mode === "fix") {
+        // Simple local naturalness heuristic for Demo Mode
+        let natural = clean;
+        let note = "Bật Gemini Flash AI (nút Demo AI góc trên) để sửa tự nhiên sát ngữ cảnh hơn nhé!";
+        if (/^i very like/i.test(clean)) {
+          natural = clean.replace(/^i very like/i, "I really love");
+          note = "Người Mỹ dùng 'really love / really like' thay vì 'very like'.";
+        } else if (/^how are you\??$/i.test(clean)) {
+          natural = "Hey, how's it going?";
+          note = "'How's it going?' nghe thân mật và tự nhiên kiểu Mỹ hơn 'How are you?'.";
+        } else if (/^i want to buy/i.test(clean)) {
+          natural = clean.replace(/^i want to buy/i, "I'd love to grab");
+          note = "Dùng 'I'd love to grab...' nghe nhẹ nhàng, đời thường hơn 'I want to buy'.";
+        } else if (/^i am tired/i.test(clean)) {
+          natural = "I'm totally wiped out today.";
+          note = "'Wiped out' là cách nói cực tự nhiên của người Mỹ khi rất mệt.";
+        } else if (!/[.!?]$/.test(natural)) {
+          natural = `${natural.charAt(0).toUpperCase()}${natural.slice(1)}.`;
+        }
+
+        return {
+          replyEn: "Nice try! You got your point across clearly. Here's a smoother everyday American way to say it!",
+          meaningVi: "Cố gắng tốt lắm! Bạn diễn đạt rõ ý rồi. Đây là cách nói đời thường kiểu Mỹ mượt hơn nè!",
+          mood: "proud",
+          blush: true,
+          contextLabel: "✨ Fix Mode (Demo)",
+          naturalFix: natural,
+          fixNoteVi: note,
+          followUpEn: "Wanna tap 'Shadow 0.78x' and try saying it out loud?",
+          followUpVi: "Bạn muốn bấm 'Shadow 0.78x' rồi đọc theo to lên không?",
+          suggestedReplies: ["Got it, give me another challenge!", "How do Americans say 'very busy'?"],
+          vocab: [{ word: "get your point across", meaning_vi: "truyền đạt rõ ý mình muốn nói" }]
+        };
+      }
+
+      // Ask mode demo response with a lively hypothetical follow-up
+      const nextWhatIf = DEMO_WHATIF_SCENARIOS[state.demoIndex.whatif % DEMO_WHATIF_SCENARIOS.length];
+      state.demoIndex.whatif++;
+
+      if (/\b(hi|hello|hey)\b/i.test(lower)) {
+        return {
+          replyEn: "Hey there, buddy! Great to hang out with you today!",
+          meaningVi: "Chào bạn nhé! Rất vui được trò chuyện cùng bạn hôm nay!",
+          mood: "happy",
+          blush: true,
+          contextLabel: "💬 Ask · Demo Mode",
+          followUpEn: nextWhatIf.follow_up_en,
+          followUpVi: nextWhatIf.follow_up_vi,
+          suggestedReplies: nextWhatIf.suggested_replies,
+          vocab: [{ word: "hang out", meaning_vi: "trò chuyện, đi chơi cùng nhau" }]
+        };
+      }
+
+      return {
+        replyEn: `Love that answer! "${clean}" sounds awesome—you're really getting into the groove!`,
+        meaningVi: `Thích câu trả lời đó quá! "${clean}" nghe hay đấy—bạn đang vào nhịp nói tiếng Anh rất tốt! (Thêm Gemini Key ở góc trên để AI phản hồi sâu hơn nhé)`,
+        mood: "wink",
+        blush: true,
+        contextLabel: "💬 Ask · Demo Mode",
+        followUpEn: nextWhatIf.reply_en,
+        followUpVi: nextWhatIf.meaning_vi,
+        suggestedReplies: nextWhatIf.suggested_replies,
+        vocab: nextWhatIf.vocab
+      };
+    }
+
+    // =========================================================================
+    // Unified User Turn Handler (Ask / Repeat / Fix)
+    // =========================================================================
+    async function submitUserTurn(rawInput) {
+      const text = String(rawInput || "").trim();
+      if (!text) return;
+      unlockIOSAudio();
+      toggleShellTray(false);
+
+      // Mode 2: Repeat (exact original shadowing behavior)
+      if (state.mode === "repeat") {
+        handleRepeatMode(text);
+        return;
+      }
+
+      state.turnCount++;
+      const isFix = state.mode === "fix";
+
+      if (!state.apiKey) {
+        setThinkingState(true, isFix ? "Checking phrasing..." : "Thinking...");
+        await new Promise((r) => setTimeout(r, 420));
+        setThinkingState(false);
+        const demo = buildDemoReplyForUser(text, state.mode);
+        renderResponseCard(demo, { speak: true, includeFollowUp: !isFix });
+        return;
+      }
+
+      setThinkingState(true, isFix ? "Polishing English..." : "Shelly is thinking...");
+      try {
+        const directive = isFix
+          ? `FIX MODE: The user wants natural everyday American English feedback on: "${text}".
+             1) In reply_en, react warmly and briefly (1 short sentence).
+             2) Put the improved, natural everyday US English version in natural_fix.
+             3) Put a concise Vietnamese explanation in fix_note_vi.
+             4) In follow_up_en, ask a fun short question using that natural phrase or a mini hypothetical scenario so they practice it.`
+          : `ASK MODE: Chat naturally as Shelly the American English turtle buddy.
+             Answer the user's message directly in 1-2 lively sentences, give natural Vietnamese translation, highlight 1-3 cool phrases in vocab, and ask a fun follow-up question or creative "What if...?" twist in follow_up_en.`;
+
+        const aiResult = await callGeminiStructured(text, directive);
+        if (!aiResult) return; // superseded
+        setThinkingState(false);
+
+        renderResponseCard({
+          ...aiResult,
+          contextLabel: isFix ? "✨ Fix · Gemini Flash" : "💬 Ask · Gemini Flash",
+          wrapQuotes: true
+        }, { speak: true, includeFollowUp: !isFix });
+      } catch (err) {
+        setThinkingState(false);
+        const demo = buildDemoReplyForUser(text, state.mode);
+        demo.contextLabel = `⚠️ Fallback (${err.status || "offline"})`;
+        demo.meaningVi = `${demo.meaningVi} (Lỗi Gemini: ${err.message})`;
+        renderResponseCard(demo, { speak: true, includeFollowUp: false });
+      }
+    }
+
+    function handleSendText() {
+      const raw = els.textInput.value.trim();
+      if (!raw) return;
+      els.textInput.value = "";
+      submitUserTurn(raw);
+    }
+
+    els.textInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        handleSendText();
+      }
+    });
+
+    // =========================================================================
+    // Repeat Mode & Translation Fallback (preserves original behavior)
+    // =========================================================================
+    function savePhraseCache() {
+      try {
+        localStorage.setItem(PHRASE_CACHE_KEY, JSON.stringify(phraseCache));
+      } catch (_) {}
+    }
+
+    function normalizePhraseKey(text) {
+      return String(text || "")
+        .toLowerCase()
+        .replace(/[“”"'.!?,;:]+/g, "")
+        .replace(/\s+/g, " ")
+        .trim();
     }
 
     function fetchWithTimeout(url, timeoutMs = 2500) {
@@ -660,68 +1952,75 @@
     async function translateEnglishToVietnamese(rawEnglishText) {
       const clean = String(rawEnglishText || "").trim();
       if (!clean) return "";
+      const normKey = normalizePhraseKey(clean);
 
-      const vocabWord = extractVocabularyTarget(clean);
-      const targetForTranslation = vocabWord || clean;
-      const normKey = normalizePhraseKey(targetForTranslation);
-
-      if (phraseCache[normKey]) {
-        return vocabWord ? `${vocabWord}: ${phraseCache[normKey]}` : phraseCache[normKey];
-      }
+      if (phraseCache[normKey]) return phraseCache[normKey];
       if (BUILTIN_VI_MAP[normKey]) {
         phraseCache[normKey] = BUILTIN_VI_MAP[normKey];
         savePhraseCache();
-        return vocabWord ? `${vocabWord}: ${BUILTIN_VI_MAP[normKey]}` : BUILTIN_VI_MAP[normKey];
+        return BUILTIN_VI_MAP[normKey];
       }
 
       try {
-        const gUrl = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=vi&dt=t&q=${encodeURIComponent(targetForTranslation)}`;
-        const res = await fetchWithTimeout(gUrl, 2500);
+        const gUrl = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=vi&dt=t&q=${encodeURIComponent(clean)}`;
+        const res = await fetchWithTimeout(gUrl, 2400);
         if (res.ok) {
           const data = await res.json();
           const translated = Array.isArray(data?.[0])
             ? data[0].map((part) => (Array.isArray(part) ? part[0] || "" : "")).join("").trim()
             : "";
-          if (translated && translated.toLowerCase() !== targetForTranslation.toLowerCase()) {
+          if (translated && translated.toLowerCase() !== clean.toLowerCase()) {
             phraseCache[normKey] = translated;
             savePhraseCache();
-            return vocabWord ? `${vocabWord}: ${translated}` : translated;
+            return translated;
           }
         }
       } catch (_) {}
 
-      try {
-        const mUrl = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(targetForTranslation)}&langpair=en|vi`;
-        const res = await fetchWithTimeout(mUrl, 2500);
-        if (res.ok) {
-          const data = await res.json();
-          const translated = String(data?.responseData?.translatedText || "").trim();
-          if (translated && !/MYMEMORY WARNING/i.test(translated) && translated.toLowerCase() !== targetForTranslation.toLowerCase()) {
-            phraseCache[normKey] = translated;
-            savePhraseCache();
-            return vocabWord ? `${vocabWord}: ${translated}` : translated;
-          }
-        }
-      } catch (_) {}
-
-      const fallbackMeaning = `Nghĩa tiếng Anh: "${targetForTranslation}"`;
-      return vocabWord ? `${vocabWord} (${fallbackMeaning})` : fallbackMeaning;
+      return `Luyện phát âm câu: "${clean}"`;
     }
 
+    function handleRepeatMode(rawText) {
+      const reqId = ++state.translationRequestId;
+      const normKey = normalizePhraseKey(rawText);
+      const immediateVi = phraseCache[normKey] || BUILTIN_VI_MAP[normKey] || "Đang dịch nghĩa tiếng Việt...";
+
+      renderResponseCard({
+        replyEn: rawText,
+        meaningVi: immediateVi,
+        mood: "happy",
+        blush: false,
+        contextLabel: "🔁 Repeat · Shadowing (en-US)",
+        wrapQuotes: true,
+        followUpEn: "",
+        followUpVi: "",
+        suggestedReplies: [],
+        vocab: []
+      }, { speak: true });
+
+      if (!phraseCache[normKey] && !BUILTIN_VI_MAP[normKey]) {
+        translateEnglishToVietnamese(rawText).then((vi) => {
+          if (reqId !== state.translationRequestId) return;
+          els.speechMeaningSub.textContent = vi;
+          state.lastRecord.meaningVi = vi;
+        });
+      }
+    }
+
+    // =========================================================================
+    // Vocabulary Queue (for Shell -> "New Word" quick chip)
+    // =========================================================================
     async function fetchRandomEnglishWordOnline() {
       try {
-        const res = await fetchWithTimeout("https://random-word-api.herokuapp.com/word?number=12", 2200);
+        const res = await fetchWithTimeout("https://random-word-api.herokuapp.com/word?number=10", 2000);
         if (res.ok) {
           const list = await res.json();
           if (Array.isArray(list)) {
             const valid = list.find((w) => typeof w === "string" && /^[a-zA-Z]{3,8}$/.test(w));
-            if (valid) {
-              return valid.charAt(0).toUpperCase() + valid.slice(1).toLowerCase();
-            }
+            if (valid) return valid.charAt(0).toUpperCase() + valid.slice(1).toLowerCase();
           }
         }
       } catch (_) {}
-
       const pick = FALLBACK_VOCAB_BANK[Math.floor(Math.random() * FALLBACK_VOCAB_BANK.length)];
       return pick.word;
     }
@@ -732,16 +2031,14 @@
       try {
         while (prefetchedVocabQueue.length < VOCAB_QUEUE_TARGET) {
           const word = await fetchRandomEnglishWordOnline();
-          const spokenText = `Let's say: "${word}"`;
-          const meaningVi = await translateEnglishToVietnamese(spokenText);
+          const built = FALLBACK_VOCAB_BANK.find((x) => x.word.toLowerCase() === word.toLowerCase());
+          const meaningVi = built ? built.meaningVi : await translateEnglishToVietnamese(word);
           const moods = ["happy", "wink", "surprised"];
-          const mood = moods[Math.floor(Math.random() * moods.length)];
           prefetchedVocabQueue.push({
-            text: spokenText,
+            word,
             meaningVi,
-            mood,
-            wrapQuotes: false,
-            blush: Math.random() < 0.35
+            mood: moods[Math.floor(Math.random() * moods.length)],
+            blush: Math.random() < 0.4
           });
         }
       } finally {
@@ -749,203 +2046,184 @@
       }
     }
 
-    function applyExpression(mood, blush) {
-      state.mood = mood || "happy";
-      state.blush = Boolean(blush);
-    }
-
-    function speakText(rawText, options = {}) {
-      const cleanText = String(rawText || "").trim();
-      if (!cleanText) return;
-
-      unlockIOSAudio();
-      refreshVoices();
-
-      const mood = options.mood || "happy";
-      const contextLabel = options.contextLabel || "Tap me to hear me talk!";
-      const wrapQuotes = options.wrapQuotes !== undefined ? options.wrapQuotes : true;
-      const blush = options.blush !== undefined ? options.blush : false;
-      const statusLabel = options.statusLabel || "Speaking...";
-      const precomputedMeaning = options.meaningVi;
-
-      if (state.pendingSpeakTimer) {
-        clearTimeout(state.pendingSpeakTimer);
-        state.pendingSpeakTimer = null;
-      }
-
-      if ("speechSynthesis" in window) {
-        try {
-          window.speechSynthesis.cancel();
-          if (window.speechSynthesis.paused) window.speechSynthesis.resume();
-        } catch (_) {}
-      }
-
-      const reqId = ++state.translationRequestId;
-      els.contextPill.textContent = contextLabel;
-      els.speechBubbleText.textContent = wrapQuotes ? `"${cleanText}"` : cleanText;
-
-      const knownKey = normalizePhraseKey(extractVocabularyTarget(cleanText) || cleanText);
-      const immediateMeaning = precomputedMeaning ||
-        (phraseCache[knownKey]
-          ? (extractVocabularyTarget(cleanText) ? `${extractVocabularyTarget(cleanText)}: ${phraseCache[knownKey]}` : phraseCache[knownKey])
-          : (BUILTIN_VI_MAP[knownKey]
-            ? (extractVocabularyTarget(cleanText) ? `${extractVocabularyTarget(cleanText)}: ${BUILTIN_VI_MAP[knownKey]}` : BUILTIN_VI_MAP[knownKey])
-            : "Đang dịch nghĩa tiếng Việt..."));
-
-      els.speechMeaningSub.textContent = immediateMeaning;
-
-      state.lastSpokenRecord = {
-        text: cleanText,
-        meaningVi: immediateMeaning,
-        mood,
-        contextLabel,
-        wrapQuotes,
-        blush,
-        statusLabel
-      };
-
-      applyExpression(mood, blush);
-      setStatus(statusLabel, "bg-amber-400");
-
-      if (!precomputedMeaning && !phraseCache[knownKey] && !BUILTIN_VI_MAP[knownKey]) {
-        translateEnglishToVietnamese(cleanText).then((vi) => {
-          if (reqId !== state.translationRequestId) return;
-          els.speechMeaningSub.textContent = vi;
-          state.lastSpokenRecord.meaningVi = vi;
-        });
-      }
-
-      if (!("speechSynthesis" in window)) {
-        state.isSpeaking = true;
-        setTimeout(() => {
-          state.isSpeaking = false;
-          state.mouthOpenAmount = 0;
-          setStatus("Ready (en-US)", "bg-emerald-400");
-        }, 1200);
-        return;
-      }
-
-      const { voice, pitch, rate } = pickAmericanVoice(state.gender);
-      const utterance = new SpeechSynthesisUtterance(cleanText);
-      utterance.lang = "en-US";
-      if (voice) utterance.voice = voice;
-      utterance.pitch = pitch;
-      utterance.rate = rate;
-      utterance.volume = 1.0;
-
-      window._activeTurtleUtterance = utterance;
-
-      let finished = false;
-      const finishSpeech = (failed = false) => {
-        if (finished) return;
-        finished = true;
-        clearTimeout(safetyTimer);
-        state.isSpeaking = false;
-        state.mouthOpenAmount = 0;
-        window._activeTurtleUtterance = null;
-        if (failed) {
-          checkIOSSilentMode();
-          setStatus("Check sound / switch", "bg-amber-400");
-        } else {
-          hideSilentModeBanner();
-          setStatus("Ready (en-US)", "bg-emerald-400");
-        }
-      };
-
-      const approxMs = Math.max(1300, Math.min(6500, cleanText.length * 75 + 700));
-      const safetyTimer = setTimeout(() => finishSpeech(false), approxMs);
-
-      utterance.onstart = () => {
-        state.isSpeaking = true;
-        hideSilentModeBanner();
-        setStatus(statusLabel, "bg-amber-400");
-      };
-      utterance.onend = () => finishSpeech(false);
-      utterance.onerror = (e) => {
-        if (e && e.error === "interrupted") {
-          finishSpeech(false);
-        } else {
-          finishSpeech(true);
-        }
-      };
-
-      try {
-        window.speechSynthesis.speak(utterance);
-        state.isSpeaking = true;
-      } catch (_) {
-        finishSpeech(true);
-      }
-    }
-
-    function handleReplay() {
-      unlockIOSAudio();
-      if (state.isListening) return;
-      const rec = state.lastSpokenRecord;
-      if (!rec || !rec.text) return;
-      speakText(rec.text, {
-        mood: rec.mood,
-        contextLabel: rec.contextLabel,
-        wrapQuotes: rec.wrapQuotes,
-        blush: rec.blush,
-        statusLabel: "Replaying...",
-        meaningVi: rec.meaningVi
-      });
-    }
-
-    function handleSendText() {
-      unlockIOSAudio();
-      const raw = els.textInput.value.trim();
-      if (!raw) return;
-      els.textInput.value = "";
-      speakText(raw, {
-        mood: "happy",
-        contextLabel: "Mimicking your exact words",
-        wrapQuotes: true,
-        blush: false,
-        statusLabel: "Speaking..."
-      });
-    }
-
-    els.textInput.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") {
-        e.preventDefault();
-        handleSendText();
-      }
-    });
-
-    function handleTurtleTap() {
-      unlockIOSAudio();
-      if (state.isListening) return;
-
+    function pullVocabWord() {
+      let item;
       if (prefetchedVocabQueue.length > 0) {
-        const nextItem = prefetchedVocabQueue.shift();
-        speakText(nextItem.text, {
-          mood: nextItem.mood,
-          contextLabel: "New American English word!",
-          wrapQuotes: false,
-          blush: nextItem.blush,
-          statusLabel: "Speaking...",
-          meaningVi: nextItem.meaningVi
-        });
-        refillVocabQueue();
+        item = prefetchedVocabQueue.shift();
+      } else {
+        const pick = FALLBACK_VOCAB_BANK[Math.floor(Math.random() * FALLBACK_VOCAB_BANK.length)];
+        item = { word: pick.word, meaningVi: pick.meaningVi, mood: "happy", blush: true };
+      }
+      refillVocabQueue();
+
+      renderResponseCard({
+        replyEn: `Let's say: "${item.word}"! Try repeating it out loud.`,
+        meaningVi: `Từ mới nè — ${item.word}: ${item.meaningVi}. Thử đọc to theo tớ nhé!`,
+        mood: item.mood,
+        blush: item.blush,
+        contextLabel: "🐚 New American English Word",
+        wrapQuotes: false,
+        vocab: [{ word: item.word, meaning_vi: item.meaningVi }],
+        followUpEn: `Can you make a short sentence using "${item.word}"?`,
+        followUpVi: `Bạn thử đặt một câu ngắn với "${item.word}" xem nào?`,
+        suggestedReplies: [`Let me try a sentence with ${item.word}!`, "Give me another word!"]
+      }, { speak: true });
+    }
+
+    // =========================================================================
+    // Quick Actions (What-If / Roleplay / Quiz / Idiom / Word) & Head Tap
+    // =========================================================================
+    async function triggerQuickAction(actionType) {
+      unlockIOSAudio();
+      if (state.isListening || state.isThinking) return;
+      toggleShellTray(false);
+
+      if (actionType === "word") {
+        pullVocabWord();
         return;
       }
 
-      const fallbackItem = FALLBACK_VOCAB_BANK[Math.floor(Math.random() * FALLBACK_VOCAB_BANK.length)];
-      const spoken = `Let's say: "${fallbackItem.word}"`;
-      speakText(spoken, {
-        mood: "happy",
-        contextLabel: "New American English word!",
-        wrapQuotes: false,
-        blush: false,
-        statusLabel: "Speaking...",
-        meaningVi: `${fallbackItem.word}: ${fallbackItem.meaningVi}`
-      });
-      refillVocabQueue();
+      setMode("ask");
+      state.turnCount++;
+
+      const actionMeta = {
+        whatif: {
+          label: "🎲 AI What-If Scenario",
+          thinking: "Inventing a What-If...",
+          prompt: "Invent a brand-new, imaginative, funny hypothetical 'What if...?' scenario for an everyday English learner! Keep the setup punchy (1-2 short sentences in reply_en) and ask an engaging question in follow_up_en.",
+          demoBank: DEMO_WHATIF_SCENARIOS
+        },
+        roleplay: {
+          label: "🎭 Mini US Roleplay",
+          thinking: "Setting up roleplay...",
+          prompt: "Start a fun, realistic 1-turn American English mini roleplay (like a coffee shop, airport check-in, tech store, or meeting a friendly neighbor). Speak your opening character line in reply_en and prompt the user how to respond in follow_up_en.",
+          demoBank: DEMO_ROLEPLAYS
+        },
+        quiz: {
+          label: "🧩 US English Quiz",
+          thinking: "Creating a quick quiz...",
+          prompt: "Give the user a super fun 1-question American English slang, phrasal verb, or everyday expression quiz with 2 choices (A or B) so they can answer right away!",
+          demoBank: DEMO_QUIZZES
+        },
+        idiom: {
+          label: "💡 American Idiom",
+          thinking: "Picking a cool idiom...",
+          prompt: "Teach one super useful everyday American English idiom with a fun short explanation in reply_en, put the idiom in vocab, and ask a personal question using that idiom in follow_up_en.",
+          demoBank: DEMO_IDIOMS
+        }
+      }[actionType];
+
+      if (!actionMeta) return;
+
+      if (!state.apiKey) {
+        setThinkingState(true, actionMeta.thinking);
+        await new Promise((r) => setTimeout(r, 380));
+        setThinkingState(false);
+        const idx = state.demoIndex[actionType] % actionMeta.demoBank.length;
+        state.demoIndex[actionType]++;
+        const sample = actionMeta.demoBank[idx];
+        renderResponseCard({
+          replyEn: sample.reply_en,
+          meaningVi: sample.meaning_vi,
+          mood: sample.mood,
+          blush: sample.blush,
+          contextLabel: `${actionMeta.label} (Demo)`,
+          wrapQuotes: true,
+          followUpEn: sample.follow_up_en,
+          followUpVi: sample.follow_up_vi,
+          suggestedReplies: sample.suggested_replies,
+          vocab: sample.vocab
+        }, { speak: true, includeFollowUp: true });
+        return;
+      }
+
+      setThinkingState(true, actionMeta.thinking);
+      try {
+        const aiResult = await callGeminiStructured(
+          `Start a fresh ${actionType} prompt now! Make it different from earlier turns.`,
+          actionMeta.prompt
+        );
+        if (!aiResult) return;
+        setThinkingState(false);
+        renderResponseCard({
+          ...aiResult,
+          contextLabel: `${actionMeta.label} · Flash`,
+          wrapQuotes: true
+        }, { speak: true, includeFollowUp: true });
+      } catch (err) {
+        setThinkingState(false);
+        const idx = state.demoIndex[actionType] % actionMeta.demoBank.length;
+        state.demoIndex[actionType]++;
+        const sample = actionMeta.demoBank[idx];
+        renderResponseCard({
+          replyEn: sample.reply_en,
+          meaningVi: `${sample.meaning_vi} (Demo fallback: ${err.message})`,
+          mood: sample.mood,
+          blush: sample.blush,
+          contextLabel: `${actionMeta.label} (Fallback)`,
+          wrapQuotes: true,
+          followUpEn: sample.follow_up_en,
+          followUpVi: sample.follow_up_vi,
+          suggestedReplies: sample.suggested_replies,
+          vocab: sample.vocab
+        }, { speak: true, includeFollowUp: true });
+      }
     }
 
-    els.canvas.addEventListener("click", handleTurtleTap);
+    // =========================================================================
+    // Canvas Hit-Zone Detection: Head (Mood & What-If) vs Shell (Quick Chip Tray)
+    // =========================================================================
+    function addTapEffect(x, y, type) {
+      state.tapEffects.push({
+        x,
+        y,
+        type, // 'head' | 'shell'
+        life: 1.0
+      });
+    }
 
+    function handleCanvasTap(event) {
+      unlockIOSAudio();
+      if (state.isListening) return;
+
+      const rect = els.canvas.getBoundingClientRect();
+      const x = ((event.clientX - rect.left) / rect.width) * LOGICAL_W;
+      const y = ((event.clientY - rect.top) / rect.height) * LOGICAL_H;
+
+      // Head center is around (120, 128), radius ~40x37
+      const headDx = (x - 120) / 45;
+      const headDy = (y - 126) / 42;
+      const hitHead = (headDx * headDx + headDy * headDy) <= 1.08;
+
+      // Shell/body center is around (120, 180), radius ~52x44
+      const shellDx = (x - 120) / 58;
+      const shellDy = (y - 182) / 46;
+      const hitShell = !hitHead && (shellDx * shellDx + shellDy * shellDy) <= 1.15;
+
+      if (hitHead) {
+        state.boopPulse = 1.0;
+        const moods = ["happy", "wink", "surprised", "curious", "proud"];
+        const nextMood = moods[(moods.indexOf(state.mood) + 1) % moods.length];
+        applyExpression(nextMood, true);
+        addTapEffect(x, y, "head");
+        triggerQuickAction("whatif");
+      } else if (hitShell) {
+        state.shellPulse = 1.0;
+        addTapEffect(x, y, "shell");
+        toggleShellTray();
+      } else {
+        // Gentle fallback outside exact hitbox: toggle shell tray
+        state.shellPulse = 0.7;
+        addTapEffect(x, y, "shell");
+        toggleShellTray();
+      }
+    }
+
+    els.canvas.addEventListener("click", handleCanvasTap);
+
+    // =========================================================================
+    // Speech Recognition (en-US Microphone Input for All 3 Modes)
+    // =========================================================================
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     let recognition = null;
 
@@ -956,14 +2234,16 @@
       recognition.maxAlternatives = 1;
 
       recognition.onstart = () => {
+        cancelCurrentSpeech();
         state.isListening = true;
-        state.isSpeaking = false;
-        state.mouthOpenAmount = 0;
         els.btnMic.classList.add("mic-pulse", "bg-rose-500");
         els.btnMic.classList.remove("bg-amber-500");
-        els.contextPill.textContent = "Listening closely...";
+        els.contextPill.textContent = `Listening (${state.mode.toUpperCase()} mode)...`;
         els.speechBubbleText.textContent = "I'm listening! Speak in English...";
         els.speechMeaningSub.textContent = "Bé rùa đang nghiêng đầu lắng nghe bạn nói...";
+        els.fixCallout.classList.add("hidden");
+        els.vocabRow.classList.add("hidden");
+        els.followupBox.classList.add("hidden");
         setStatus("Listening (en-US)", "bg-rose-400");
       };
 
@@ -973,16 +2253,9 @@
         els.btnMic.classList.remove("mic-pulse", "bg-rose-500");
         els.btnMic.classList.add("bg-amber-500");
         if (transcript) {
-          speakText(transcript, {
-            mood: "happy",
-            contextLabel: "Mimicking your exact words",
-            wrapQuotes: true,
-            blush: false,
-            statusLabel: "Speaking..."
-          });
+          submitUserTurn(transcript);
         } else {
           setStatus("Ready (en-US)", "bg-emerald-400");
-          els.contextPill.textContent = "Tap me to hear me talk!";
         }
       };
 
@@ -991,9 +2264,8 @@
         els.btnMic.classList.remove("mic-pulse", "bg-rose-500");
         els.btnMic.classList.add("bg-amber-500");
         setStatus("Ready (en-US)", "bg-emerald-400");
-        els.contextPill.textContent = "Tap me to hear me talk!";
-        els.speechBubbleText.textContent = `"Didn't catch that! Try typing or tapping me."`;
-        els.speechMeaningSub.textContent = "Tớ chưa nghe rõ! Hãy gõ chữ hoặc chạm vào tớ nhé.";
+        els.speechBubbleText.textContent = `"Didn't catch that! Try typing or tapping my head."`;
+        els.speechMeaningSub.textContent = "Tớ chưa nghe rõ! Hãy gõ chữ hoặc chạm đầu tớ nhé.";
       };
 
       recognition.onend = () => {
@@ -1008,6 +2280,7 @@
 
     function toggleListening() {
       unlockIOSAudio();
+      if (state.isThinking) return;
       if (!recognition) {
         els.speechBubbleText.textContent = `"Voice input isn't supported here — type below!"`;
         els.speechMeaningSub.textContent = "Trình duyệt chưa hỗ trợ micro, bạn hãy gõ vào ô bên dưới nhé.";
@@ -1017,26 +2290,32 @@
         try { recognition.stop(); } catch (_) {}
       } else {
         try {
-          if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+          cancelCurrentSpeech();
           recognition.start();
         } catch (_) {}
       }
     }
 
-    // Tailless cute blue baby turtle canvas rendering (center x = 120)
+    // =========================================================================
+    // Cute Blue Baby Turtle 2D Canvas Renderer (Idle / Listening / Thinking / Speaking / Boop)
+    // =========================================================================
     function drawCuteBlueTurtle(timeSec) {
-      ctx.clearRect(0, 0, els.canvas.width, els.canvas.height);
+      ctx.clearRect(0, 0, LOGICAL_W, LOGICAL_H);
 
       const cx = 120;
-      const baseY = 196 + Math.sin(state.bouncePhase) * 3.5;
+      const shellWiggle = Math.sin(state.shellPulse * Math.PI * 3) * state.shellPulse * 4;
+      const boopSquash = state.boopPulse * 0.08;
+      const baseY = 192 + Math.sin(state.bouncePhase) * 3.2;
 
+      // Ground shadow
       ctx.save();
-      ctx.fillStyle = "rgba(12, 74, 110, 0.32)";
+      ctx.fillStyle = "rgba(12, 74, 110, 0.34)";
       ctx.beginPath();
-      ctx.ellipse(cx, 226, 48, 9, 0, 0, Math.PI * 2);
+      ctx.ellipse(cx, 222, 48 + state.shellPulse * 4, 8.5, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
 
+      // Legs
       const drawLeg = (side) => {
         ctx.save();
         ctx.translate(cx + side * 34, baseY + 6);
@@ -1062,7 +2341,7 @@
         ctx.fillStyle = "#bae6fd";
         for (let t = -1; t <= 1; t++) {
           ctx.beginPath();
-          ctx.arc(t * 7.5 + 2, 18.5, 3.2, 0, Math.PI * 2);
+          ctx.arc(t * 7.5 + 2, 18.5, 3.1, 0, Math.PI * 2);
           ctx.fill();
         }
         ctx.restore();
@@ -1071,17 +2350,21 @@
       drawLeg(-1);
       drawLeg(1);
 
+      // Shell & Belly (interactive shell zone)
       ctx.save();
-      ctx.translate(cx, baseY - 12);
+      ctx.translate(cx + shellWiggle, baseY - 12);
+      ctx.scale(1 + state.shellPulse * 0.05, 1 - state.shellPulse * 0.04);
 
-      ctx.fillStyle = "#cbd5e1";
-      ctx.strokeStyle = "#0369a1";
-      ctx.lineWidth = 2.6;
+      // Outer rim
+      ctx.fillStyle = state.trayOpen ? "#e0f2fe" : "#cbd5e1";
+      ctx.strokeStyle = state.trayOpen ? "#38bdf8" : "#0369a1";
+      ctx.lineWidth = state.trayOpen ? 3.1 : 2.6;
       ctx.beginPath();
       ctx.ellipse(0, 0, 44, 38, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
 
+      // Golden plastron belly
       const bellyGrad = ctx.createRadialGradient(-8, -10, 4, 0, 2, 38);
       bellyGrad.addColorStop(0, "#fef9c3");
       bellyGrad.addColorStop(0.7, "#fde68a");
@@ -1095,6 +2378,7 @@
       ctx.fill();
       ctx.stroke();
 
+      // Shell plates lines
       ctx.strokeStyle = "rgba(146, 64, 14, 0.35)";
       ctx.lineWidth = 1.6;
       ctx.beginPath();
@@ -1107,10 +2391,12 @@
       ctx.stroke();
       ctx.restore();
 
+      // Arms / Flippers
       const drawArm = (side) => {
         ctx.save();
         const isListeningArm = state.isListening && side === 1;
-        const armX = cx + side * 38;
+        const isThinkingArm = state.isThinking && side === -1;
+        const armX = cx + side * 38 + shellWiggle * 0.5;
         const armY = baseY - 22;
 
         ctx.translate(armX, armY);
@@ -1118,9 +2404,12 @@
 
         if (isListeningArm) {
           ctx.rotate(-0.95 + Math.sin(state.wavePhase * 1.4) * 0.08);
+        } else if (isThinkingArm) {
+          // Raise left flipper near chin while thinking
+          ctx.rotate(-0.82 + Math.sin(timeSec * 4.5) * 0.07);
         } else {
           const idleWave = Math.sin(timeSec * 2.2 + (side < 0 ? 0 : 1.1)) * 0.08;
-          ctx.rotate(-0.28 + idleWave);
+          ctx.rotate(-0.28 + idleWave + (state.boopPulse * 0.28));
         }
 
         const armGrad = ctx.createLinearGradient(-6, -10, 28, 12);
@@ -1150,11 +2439,14 @@
       drawArm(-1);
       drawArm(1);
 
+      // Head (interactive head zone)
       ctx.save();
-      const headX = cx + state.listenTiltAmount * 6;
-      const headY = baseY - 62 - Math.abs(state.listenTiltAmount) * 3;
+      const tiltCombined = state.listenTiltAmount * 0.32 - state.thinkTiltAmount * 0.24;
+      const headX = cx + state.listenTiltAmount * 6 - state.thinkTiltAmount * 5;
+      const headY = baseY - 62 - Math.abs(state.listenTiltAmount) * 3 + state.boopPulse * 4;
       ctx.translate(headX, headY);
-      ctx.rotate(state.listenTiltAmount * 0.34);
+      ctx.rotate(tiltCombined);
+      ctx.scale(1 + boopSquash, 1 - boopSquash);
 
       const headGrad = ctx.createRadialGradient(-12, -16, 6, 0, 0, 42);
       headGrad.addColorStop(0, "#7dd3fc");
@@ -1169,32 +2461,46 @@
       ctx.fill();
       ctx.stroke();
 
-      ctx.fillStyle = "rgba(255, 255, 255, 0.45)";
+      // Specular forehead shine
+      ctx.fillStyle = "rgba(255, 255, 255, 0.48)";
       ctx.beginPath();
       ctx.ellipse(-10, -20, 11, 5.5, -0.35, 0, Math.PI * 2);
       ctx.fill();
 
-      if (state.blush) {
-        ctx.fillStyle = "rgba(251, 113, 133, 0.55)";
+      // Rosy blush cheeks
+      if (state.blush || state.boopPulse > 0.15) {
+        ctx.fillStyle = "rgba(251, 113, 133, 0.58)";
         ctx.beginPath();
-        ctx.ellipse(-22, 7, 7, 4.5, 0, 0, Math.PI * 2);
-        ctx.ellipse(22, 7, 7, 4.5, 0, 0, Math.PI * 2);
+        ctx.ellipse(-22, 7, 7.2, 4.5, 0, 0, Math.PI * 2);
+        ctx.ellipse(22, 7, 7.2, 4.5, 0, 0, Math.PI * 2);
         ctx.fill();
       }
 
+      // Eyes
       const drawEye = (side) => {
         const ex = side * 14;
         const ey = -4;
         ctx.save();
         ctx.translate(ex, ey);
 
-        if (state.isBlinking || (state.mood === "wink" && side === 1)) {
+        const isWinking = state.mood === "wink" && side === 1 && !state.isThinking;
+        const isProudHappy = state.mood === "proud" && !state.isSpeaking && !state.isThinking;
+
+        if (state.isBlinking || isWinking) {
           ctx.strokeStyle = "#0f172a";
           ctx.lineWidth = 2.6;
           ctx.lineCap = "round";
           ctx.beginPath();
           ctx.moveTo(-7, 0);
           ctx.quadraticCurveTo(0, 4, 7, 0);
+          ctx.stroke();
+        } else if (isProudHappy) {
+          ctx.strokeStyle = "#0f172a";
+          ctx.lineWidth = 2.7;
+          ctx.lineCap = "round";
+          ctx.beginPath();
+          ctx.moveTo(-7, 2);
+          ctx.quadraticCurveTo(0, -6, 7, 2);
           ctx.stroke();
         } else {
           ctx.fillStyle = "#ffffff";
@@ -1205,23 +2511,35 @@
           ctx.fill();
           ctx.stroke();
 
+          // Pupil shift when thinking (looks thoughtfully up-right)
+          const px = state.isThinking ? 2.2 : side * 1;
+          const py = state.isThinking ? -2.4 : 1;
           ctx.fillStyle = "#450a0a";
           ctx.beginPath();
-          ctx.ellipse(side * 1, 1, 5.5, 7.2, 0, 0, Math.PI * 2);
+          ctx.ellipse(px, py, 5.4, 7.0, 0, 0, Math.PI * 2);
           ctx.fill();
 
           ctx.fillStyle = "#ffffff";
           ctx.beginPath();
-          ctx.arc(side * 1 - 2, -2.5, 2.4, 0, Math.PI * 2);
+          ctx.arc(px - 1.8, py - 3.0, 2.3, 0, Math.PI * 2);
           ctx.fill();
         }
 
+        // Eyebrows
         ctx.strokeStyle = "#0369a1";
         ctx.lineWidth = 2.2;
         ctx.lineCap = "round";
         ctx.beginPath();
         if (state.mood === "surprised") {
           ctx.arc(0, -11, 6, Math.PI * 1.15, Math.PI * 1.85);
+        } else if (state.isThinking || state.mood === "curious") {
+          if (side === 1) {
+            ctx.moveTo(-6, -14);
+            ctx.quadraticCurveTo(0, -17, 6, -12);
+          } else {
+            ctx.moveTo(-6, -11);
+            ctx.lineTo(6, -11);
+          }
         } else {
           ctx.moveTo(-6, -12);
           ctx.lineTo(6, -10);
@@ -1234,26 +2552,37 @@
       drawEye(-1);
       drawEye(1);
 
+      // Cute nostrils
       ctx.fillStyle = "#0369a1";
       ctx.beginPath();
       ctx.arc(-3.5, 5.5, 1.4, 0, Math.PI * 2);
       ctx.arc(3.5, 5.5, 1.4, 0, Math.PI * 2);
       ctx.fill();
 
-      const openAmt = state.isSpeaking ? Math.max(0.15, state.mouthOpenAmount) : 0;
+      // Mouth (closes cleanly during punctuation pauses!)
+      const activeSpeaking = state.isSpeaking && !state.isPauseBetweenClauses;
+      const openAmt = activeSpeaking ? Math.max(0.15, state.mouthOpenAmount) : 0;
       ctx.strokeStyle = "#0f172a";
       ctx.lineWidth = 2.4;
       ctx.lineCap = "round";
+
       if (openAmt > 0.12) {
         ctx.fillStyle = "#be123c";
         ctx.beginPath();
-        ctx.ellipse(0, 15, 9, 3 + openAmt * 7.5, 0, 0, Math.PI * 2);
+        ctx.ellipse(0, 15, 9, 3 + openAmt * 7.2, 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
       } else {
         ctx.beginPath();
-        if (state.mood === "surprised") {
-          ctx.arc(0, 15, 5.2, 0, Math.PI * 2);
+        if (state.isThinking) {
+          // Cute pondering "hmm" curve
+          ctx.moveTo(-7, 15);
+          ctx.quadraticCurveTo(0, 13.5, 7, 15.5);
+        } else if (state.mood === "surprised") {
+          ctx.arc(0, 15, 4.8, 0, Math.PI * 2);
+        } else if (state.mood === "curious") {
+          ctx.moveTo(-8, 15);
+          ctx.quadraticCurveTo(1, 18, 9, 13);
         } else {
           ctx.moveTo(-10, 13);
           ctx.quadraticCurveTo(0, 20, 10, 13);
@@ -1263,13 +2592,42 @@
 
       ctx.restore();
 
+      // Thinking cloud bubbles above turtle's head during AI call
+      if (state.thinkTiltAmount > 0.12) {
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, state.thinkTiltAmount);
+        const bob = Math.sin(timeSec * 4.5) * 3;
+        const dots = [
+          { x: cx + 42, y: baseY - 96 + bob * 0.4, r: 4.5 },
+          { x: cx + 52, y: baseY - 107 + bob * 0.7, r: 6.5 },
+          { x: cx + 66, y: baseY - 120 + bob, r: 10.5 }
+        ];
+        dots.forEach((d, idx) => {
+          const pulse = 0.85 + 0.15 * Math.sin(timeSec * 6 - idx * 1.1);
+          ctx.fillStyle = "rgba(255, 255, 255, 0.92)";
+          ctx.strokeStyle = "rgba(56, 189, 248, 0.65)";
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.arc(d.x, d.y, d.r * pulse, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        });
+        ctx.fillStyle = "#0284c7";
+        ctx.font = "bold 11px sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("?", cx + 66, baseY - 119.5 + bob);
+        ctx.restore();
+      }
+
+      // Listening soundwaves when microphone is active
       if (state.listenTiltAmount > 0.15) {
         ctx.save();
         ctx.strokeStyle = `rgba(255, 255, 255, ${0.75 * state.listenTiltAmount})`;
         ctx.lineWidth = 2.4;
         ctx.lineCap = "round";
         for (let w = 0; w < 3; w++) {
-          const pulse = ((timeSec * 1.8 + w * 0.33) % 1);
+          const pulse = (timeSec * 1.8 + w * 0.33) % 1;
           const r = 14 + pulse * 22;
           ctx.globalAlpha = Math.max(0, (1 - pulse) * state.listenTiltAmount);
           ctx.beginPath();
@@ -1278,28 +2636,67 @@
         }
         ctx.restore();
       }
+
+      // Tactile tap ripple / sparkle feedback
+      for (let i = state.tapEffects.length - 1; i >= 0; i--) {
+        const fx = state.tapEffects[i];
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, fx.life);
+        const radius = (1 - fx.life) * 34 + 6;
+        ctx.strokeStyle = fx.type === "head" ? "#fef08a" : "#bae6fd";
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.arc(fx.x, fx.y, radius, 0, Math.PI * 2);
+        ctx.stroke();
+
+        if (fx.type === "head") {
+          ctx.fillStyle = "#fef08a";
+          ctx.font = "14px sans-serif";
+          ctx.fillText("✨", fx.x - 16, fx.y - (1 - fx.life) * 26 - 8);
+          ctx.fillText("✨", fx.x + 8, fx.y - (1 - fx.life) * 20 - 4);
+        }
+        ctx.restore();
+      }
     }
 
+    // =========================================================================
+    // Main Animation Loop
+    // =========================================================================
     let lastFrameTime = performance.now();
     function animateLoop(now) {
       const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
       lastFrameTime = now;
       const tSec = now / 1000;
 
-      if (state.isSpeaking) {
-        state.bouncePhase += dt * 11;
-        state.mouthOpenAmount = 0.5 + 0.5 * Math.sin(tSec * 17);
+      const activelyTalking = state.isSpeaking && !state.isPauseBetweenClauses;
+      if (activelyTalking) {
+        const speedMod = state.isSlowModeActive ? 0.78 : 1.0;
+        state.bouncePhase += dt * (10.5 * speedMod);
+        state.mouthOpenAmount = 0.5 + 0.5 * Math.sin(tSec * (17 * speedMod));
       } else {
-        state.bouncePhase += dt * 2.4;
-        state.mouthOpenAmount = Math.max(0, state.mouthOpenAmount - dt * 5);
+        state.bouncePhase += dt * (state.isThinking ? 3.8 : 2.3);
+        state.mouthOpenAmount = Math.max(0, state.mouthOpenAmount - dt * 8);
       }
 
-      const targetTilt = state.isListening ? 1 : 0;
-      state.listenTiltAmount += (targetTilt - state.listenTiltAmount) * Math.min(1, dt * 10);
+      const targetListen = state.isListening ? 1 : 0;
+      state.listenTiltAmount += (targetListen - state.listenTiltAmount) * Math.min(1, dt * 10);
       if (state.isListening) state.wavePhase += dt * 7;
 
+      const targetThink = state.isThinking ? 1 : 0;
+      state.thinkTiltAmount += (targetThink - state.thinkTiltAmount) * Math.min(1, dt * 9);
+
+      state.boopPulse = Math.max(0, state.boopPulse - dt * 2.6);
+      state.shellPulse = Math.max(0, state.shellPulse - dt * 2.4);
+
+      for (let i = state.tapEffects.length - 1; i >= 0; i--) {
+        state.tapEffects[i].life -= dt * 2.2;
+        if (state.tapEffects[i].life <= 0) state.tapEffects.splice(i, 1);
+      }
+
+      // Faster cute blinks when thinking
+      const blinkInterval = state.isThinking ? 1.65 : 3.4;
       state.blinkTimer += dt;
-      if (!state.isBlinking && state.blinkTimer > 3.4) {
+      if (!state.isBlinking && state.blinkTimer > blinkInterval) {
         state.isBlinking = true;
         state.blinkTimer = 0;
       } else if (state.isBlinking && state.blinkTimer > 0.14) {
@@ -1316,7 +2713,7 @@
       for (let i = 0; i < 9; i++) {
         const b = document.createElement("div");
         b.className = "bubble";
-        const size = 10 + Math.random() * 22;
+        const size = 10 + Math.random() * 20;
         b.style.width = `${size}px`;
         b.style.height = `${size}px`;
         b.style.left = `${Math.random() * 94}%`;
@@ -1326,13 +2723,19 @@
       }
     }
 
+    window.addEventListener("resize", setupCanvasDPR);
+
     window.addEventListener("DOMContentLoaded", () => {
+      setupCanvasDPR();
       spawnBubbles();
+      loadGeminiSettings();
       refreshVoices();
       if ("speechSynthesis" in window) {
         window.speechSynthesis.onvoiceschanged = () => refreshVoices();
       }
       setVoiceGender("female", false);
+      setMode("ask");
+      renderResponseCard(state.lastRecord, { speak: false });
       refillVocabQueue();
       requestAnimationFrame(animateLoop);
     });
