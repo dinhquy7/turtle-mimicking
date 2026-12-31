@@ -676,7 +676,6 @@
     const SPEECH_RATE_STORAGE = "shelly_speech_rate_v1";
     const DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite";
     const GEMINI_INTERACTIONS_ENDPOINT = "https://generativelanguage.googleapis.com/v1/interactions";
-    const VOCAB_QUEUE_TARGET = 6;
 
     // Single-call Structured Output JSON Schema (en-US reply + VI meaning + mood + fix + follow-up + vocab)
     const TURTLE_RESPONSE_SCHEMA = {
@@ -778,19 +777,151 @@ Rules:
       "let's go": "Đi thôi nào"
     };
 
-    const FALLBACK_VOCAB_BANK = [
-      { word: "Hang out", meaningVi: "đi chơi, tụ tập thoải mái" },
-      { word: "No biggie", meaningVi: "không có gì to tát đâu" },
-      { word: "Vibe", meaningVi: "không khí, cảm giác" },
-      { word: "Breeze", meaningVi: "làn gió nhẹ / việc dễ ợt" },
-      { word: "Cozy", meaningVi: "ấm cúng, dễ chịu" },
-      { word: "Splash", meaningVi: "tiếng nước bắn tung tóe" },
-      { word: "Spontaneous", meaningVi: "ngẫu hứng, tự phát" },
-      { word: "Chill out", meaningVi: "thư giãn, bình tĩnh lại" },
-      { word: "Craving", meaningVi: "cơn thèm (đồ ăn)" },
-      { word: "Giggle", meaningVi: "cười khúc khích" },
-      { word: "Treasure", meaningVi: "kho báu" },
-      { word: "Head out", meaningVi: "rời đi, xuất phát" }
+    const DEMO_DAILY_WORDS = [
+      {
+        word: "Craving",
+        reply_en: "Today's daily word is 'craving'! Like, 'I'm seriously craving iced coffee right now.'",
+        meaning_vi: "Từ hằng ngày hôm nay là 'craving' — thèm ơi là thèm luôn á! Ví dụ: 'Giờ mình đang thèm cà phê sữa đá quá trời luôn nè.'",
+        mood: "happy",
+        blush: true,
+        follow_up_en: "What food or drink are you craving right now?",
+        follow_up_vi: "Ngay lúc này bồ đang thèm món ăn hay thức uống nào nhất nè?",
+        suggested_replies: ["I'm craving iced milk coffee!", "I'm totally craving pho right now."],
+        vocab: [{ word: "craving", meaning_vi: "thèm ơi là thèm, thèm nhỏ dãi (đồ ăn, thức uống)" }]
+      },
+      {
+        word: "Hang out",
+        reply_en: "Let's practice 'hang out'! You can say, 'Want to hang out at a cafe this weekend?'",
+        meaning_vi: "Cùng tập cụm 'hang out' nha — đi chơi, tụ tập cà phê cho vui nè! Ví dụ: 'Cuối tuần này rảnh hông, đi cà phê tụ tập chơi nha?'",
+        mood: "wink",
+        blush: false,
+        follow_up_en: "Where do you usually like to hang out with your friends?",
+        follow_up_vi: "Bồ hay rủ bạn bè đi tụ tập, la cà ở đâu nhất nè?",
+        suggested_replies: ["I love hanging out at cozy coffee shops.", "Usually we hang out and grab street food."],
+        vocab: [{ word: "hang out", meaning_vi: "đi chơi, tụ tập cà phê tám chuyện cho vui" }]
+      },
+      {
+        word: "No worries",
+        reply_en: "Super handy phrase: 'no worries'! Say it when someone apologizes, like 'No worries, take your time!'",
+        meaning_vi: "Cụm cực kỳ hay dùng nè: 'no worries' — hông có sao đâu nha, khỏi lo! Nói lúc ai đó xin lỗi: 'Hông sao đâu, cứ từ từ nha!'",
+        mood: "happy",
+        blush: true,
+        follow_up_en: "When was the last time you told someone 'no worries'?",
+        follow_up_vi: "Lần gần nhất bồ nói 'hông sao đâu nha' với ai là khi nào nè?",
+        suggested_replies: ["When my friend was late for coffee!", "Just today at work, no big deal."],
+        vocab: [
+          { word: "no worries", meaning_vi: "hông sao đâu nha, đừng ngại nè" },
+          { word: "take your time", meaning_vi: "cứ thong thả, từ từ thôi nha" }
+        ]
+      },
+      {
+        word: "Grab a bite",
+        reply_en: "Today's everyday phrase is 'grab a bite'! For example, 'I'm starving, let's grab a quick bite.'",
+        meaning_vi: "Cụm hằng ngày hôm nay là 'grab a bite' — đi ăn nhẹ cái gì đó cho đỡ đói bụng nè! Ví dụ: 'Đói meo rồi, đi ăn lót dạ chút gì nha.'",
+        mood: "curious",
+        blush: false,
+        follow_up_en: "What's your favorite place to grab a quick bite?",
+        follow_up_vi: "Bồ hay ghé đâu ăn lẹ lẹ mỗi khi đói bụng nè?",
+        suggested_replies: ["Usually a banh mi cart down the street!", "I like grabbing noodles nearby."],
+        vocab: [
+          { word: "grab a bite", meaning_vi: "đi ăn nhẹ, ăn lót dạ cho đỡ đói" },
+          { word: "starving", meaning_vi: "đói meo, đói cồn cào luôn" }
+        ]
+      },
+      {
+        word: "Head out",
+        reply_en: "Americans say 'head out' all the time! Like, 'It's getting late, I should head out soon.'",
+        meaning_vi: "Người Mỹ xài 'head out' hoài luôn á — chuẩn bị ra về / ra khỏi nhà nha! Ví dụ: 'Trễ rồi nè, chắc mình chuẩn bị về sớm nha.'",
+        mood: "wink",
+        blush: false,
+        follow_up_en: "What time do you usually head out in the morning?",
+        follow_up_vi: "Sáng nào bồ thường mấy giờ mới bước chân ra khỏi nhà nè?",
+        suggested_replies: ["I usually head out around 7:30 AM.", "I work from home, so I barely head out!"],
+        vocab: [{ word: "head out", meaning_vi: "ra khỏi nhà, chuẩn bị đi / ra về nha" }]
+      },
+      {
+        word: "Sleep in",
+        reply_en: "Love this daily phrase: 'sleep in'! Example: 'I can't wait to sleep in this Sunday.'",
+        meaning_vi: "Cụm này nghe là thấy mê liền: 'sleep in' — ngủ nướng cho đã giấc luôn nè! Ví dụ: 'Mong tới Chủ Nhật để được ngủ nướng quá trời luôn.'",
+        mood: "proud",
+        blush: true,
+        follow_up_en: "Do you love to sleep in on weekends, or are you an early bird?",
+        follow_up_vi: "Cuối tuần bồ khoái ngủ nướng hay là dậy sớm quen rồi nè?",
+        suggested_replies: ["I definitely love to sleep in!", "I'm an early bird, even on Sunday."],
+        vocab: [
+          { word: "sleep in", meaning_vi: "ngủ nướng cho đã giấc, ngủ dậy trễ" },
+          { word: "early bird", meaning_vi: "người hay dậy sớm" }
+        ]
+      },
+      {
+        word: "Catch up",
+        reply_en: "Today's phrase is 'catch up'! Say, 'Hey! Let's grab coffee and catch up soon.'",
+        meaning_vi: "Cụm hôm nay là 'catch up' — gặp nhau tám chuyện, hỏi thăm dạo này sao rồi nha! Ví dụ: 'Ê bữa nào đi cà phê tám chuyện đi nha.'",
+        mood: "happy",
+        blush: true,
+        follow_up_en: "Who is a friend you really want to catch up with soon?",
+        follow_up_vi: "Có đứa bạn nào mà bồ đang muốn hẹn gặp tám chuyện quá trời hông?",
+        suggested_replies: ["My college bestie, it's been ages!", "My old coworker, we always laugh a lot."],
+        vocab: [{ word: "catch up", meaning_vi: "gặp lại tám chuyện, cập nhật tình hình của nhau" }]
+      },
+      {
+        word: "Go-to",
+        reply_en: "Super useful word: 'go-to'! Like, 'Iced milk coffee is my go-to drink every morning.'",
+        meaning_vi: "Từ này xài hằng ngày cực đã nè: 'go-to' — món ruột, quán ruột cứ tới là chọn liền! Ví dụ: 'Cà phê sữa đá là món ruột mỗi sáng của mình luôn á.'",
+        mood: "proud",
+        blush: false,
+        follow_up_en: "What's your go-to comfort food after a long day?",
+        follow_up_vi: "Sau một ngày mệt nhoài, món ruột làm bồ thấy vui lên liền là món gì nè?",
+        suggested_replies: ["My go-to is a hot bowl of noodles!", "Definitely milk tea with pearls!"],
+        vocab: [{ word: "go-to", meaning_vi: "món ruột, lựa chọn quen thuộc yêu thích nhất" }]
+      },
+      {
+        word: "Run errands",
+        reply_en: "Everyday phrase alert: 'run errands'! Like, 'I have to run a few errands after work.'",
+        meaning_vi: "Cụm hằng ngày cực thông dụng nè: 'run errands' — chạy đi lo mấy chuyện lặt vặt ngoài đường (mua đồ, gửi hàng...). Ví dụ: 'Tan làm xong mình phải ghé làm mấy chuyện lặt vặt chút.'",
+        mood: "curious",
+        blush: false,
+        follow_up_en: "Do you prefer running errands on weekdays or weekends?",
+        follow_up_vi: "Bồ hay tranh thủ chạy đi mua sắm lặt vặt ngày thường hay cuối tuần nè?",
+        suggested_replies: ["I knock them out on Saturday morning.", "Usually right after work on weekdays."],
+        vocab: [{ word: "run errands", meaning_vi: "chạy đi lo chuyện lặt vặt (mua đồ, đi ngân hàng...)" }]
+      },
+      {
+        word: "Swamped",
+        reply_en: "Daily work word: 'swamped'! You can say, 'Sorry I missed your text, I was totally swamped today.'",
+        meaning_vi: "Từ hay dùng khi đi làm nè: 'swamped' — bận tối tăm mặt mũi, bận ngập đầu luôn á! Ví dụ: 'Xin lỗi hông rep tin nhắn kịp nha, nay mình bận ngập đầu luôn.'",
+        mood: "surprised",
+        blush: true,
+        follow_up_en: "How do you unwind after a day when you're totally swamped?",
+        follow_up_vi: "Mấy bữa bận tối tăm mặt mũi xong, bồ hay làm gì để xả hơi cho nhẹ đầu nè?",
+        suggested_replies: ["I take a hot shower and listen to music.", "I just crash on the couch and watch YouTube."],
+        vocab: [
+          { word: "swamped", meaning_vi: "bận tối tăm mặt mũi, bận ngập đầu" },
+          { word: "unwind", meaning_vi: "xả hơi, thư giãn nhẹ nhàng" }
+        ]
+      },
+      {
+        word: "Treat yourself",
+        reply_en: "Cute daily phrase: 'treat yourself'! Like, 'You worked hard all week—go treat yourself to dessert!'",
+        meaning_vi: "Cụm dễ thương hết sức nè: 'treat yourself' — tự thưởng cho bản thân một chút nha! Ví dụ: 'Cả tuần làm việc chăm chỉ rồi, tự thưởng ly trà sữa hay món ngọt đi nè!'",
+        mood: "happy",
+        blush: true,
+        follow_up_en: "How do you like to treat yourself on payday?",
+        follow_up_vi: "Tới ngày lãnh lương bồ hay tự thưởng cho mình cái gì nè?",
+        suggested_replies: ["I treat myself to a nice dinner!", "I grab my favorite iced coffee and cake."],
+        vocab: [{ word: "treat yourself", meaning_vi: "tự thưởng cho bản thân một chút cho vui" }]
+      },
+      {
+        word: "Cozy",
+        reply_en: "Today's cozy word is literally 'cozy'! Like, 'This little coffee shop feels so cozy when it rains.'",
+        meaning_vi: "Từ hôm nay nghe là thấy dễ chịu liền: 'cozy' — ấm cúng, dễ thương, ngồi hoài hông muốn về! Ví dụ: 'Quán cà phê nhỏ này trời mưa ngồi thấy ấm cúng dễ thương quá trời.'",
+        mood: "happy",
+        blush: true,
+        follow_up_en: "What's your favorite thing to do on a cozy rainy evening in Saigon?",
+        follow_up_vi: "Tối Sài Gòn mưa rả rích ấm cúng như vầy, bồ khoái làm gì nhất nè?",
+        suggested_replies: ["Listening to lo-fi music with hot tea.", "Eating hot pot with my family!"],
+        vocab: [{ word: "cozy", meaning_vi: "ấm cúng, dễ chịu, gần gũi hết sức" }]
+      }
     ];
 
     const DEMO_WHATIF_SCENARIOS = [
@@ -972,7 +1103,8 @@ Rules:
       speechTimers: [],
       translationRequestId: 0,
       aiRequestId: 0,
-      demoIndex: { whatif: 0, roleplay: 0, quiz: 0, idiom: 0 },
+      recentNewWords: [],
+      demoIndex: { whatif: 0, roleplay: 0, quiz: 0, idiom: 0, word: 0 },
 
       lastRecord: {
         replyEn: "Hey buddy! Ready for a fun US English chat? Ask me anything or tap my head for a wild What-If!",
@@ -1000,8 +1132,6 @@ Rules:
       phraseCache = {};
     }
 
-    let prefetchedVocabQueue = [];
-    let isRefillingQueue = false;
     let audioCtx = null;
 
     const els = {
@@ -2092,83 +2222,19 @@ Rules:
     }
 
     // =========================================================================
-    // Vocabulary Queue (for Shell -> "New Word" quick chip)
-    // =========================================================================
-    async function fetchRandomEnglishWordOnline() {
-      try {
-        const res = await fetchWithTimeout("https://random-word-api.herokuapp.com/word?number=10", 2000);
-        if (res.ok) {
-          const list = await res.json();
-          if (Array.isArray(list)) {
-            const valid = list.find((w) => typeof w === "string" && /^[a-zA-Z]{3,8}$/.test(w));
-            if (valid) return valid.charAt(0).toUpperCase() + valid.slice(1).toLowerCase();
-          }
-        }
-      } catch (_) {}
-      const pick = FALLBACK_VOCAB_BANK[Math.floor(Math.random() * FALLBACK_VOCAB_BANK.length)];
-      return pick.word;
-    }
-
-    async function refillVocabQueue() {
-      if (isRefillingQueue) return;
-      isRefillingQueue = true;
-      try {
-        while (prefetchedVocabQueue.length < VOCAB_QUEUE_TARGET) {
-          const word = await fetchRandomEnglishWordOnline();
-          const built = FALLBACK_VOCAB_BANK.find((x) => x.word.toLowerCase() === word.toLowerCase());
-          const meaningVi = built ? built.meaningVi : await translateEnglishToVietnamese(word);
-          const moods = ["happy", "wink", "surprised"];
-          prefetchedVocabQueue.push({
-            word,
-            meaningVi,
-            mood: moods[Math.floor(Math.random() * moods.length)],
-            blush: Math.random() < 0.4
-          });
-        }
-      } finally {
-        isRefillingQueue = false;
-      }
-    }
-
-    function pullVocabWord() {
-      let item;
-      if (prefetchedVocabQueue.length > 0) {
-        item = prefetchedVocabQueue.shift();
-      } else {
-        const pick = FALLBACK_VOCAB_BANK[Math.floor(Math.random() * FALLBACK_VOCAB_BANK.length)];
-        item = { word: pick.word, meaningVi: pick.meaningVi, mood: "happy", blush: true };
-      }
-      refillVocabQueue();
-
-      renderResponseCard({
-        replyEn: `Let's say: "${item.word}"! Try repeating it out loud.`,
-        meaningVi: `Từ mới nè — ${item.word}: ${item.meaningVi}. Thử đọc to theo tớ nhé!`,
-        mood: item.mood,
-        blush: item.blush,
-        contextLabel: "🐚 New American English Word",
-        wrapQuotes: false,
-        vocab: [{ word: item.word, meaning_vi: item.meaningVi }],
-        followUpEn: `Can you make a short sentence using "${item.word}"?`,
-        followUpVi: `Bạn thử đặt một câu ngắn với "${item.word}" xem nào?`,
-        suggestedReplies: [`Let me try a sentence with ${item.word}!`, "Give me another word!"]
-      }, { speak: true });
-    }
-
-    // =========================================================================
-    // Quick Actions (What-If / Roleplay / Quiz / Idiom / Word) & Head Tap
+    // Quick Actions (What-If / Roleplay / Quiz / Idiom / New Word) & Head Tap
     // =========================================================================
     async function triggerQuickAction(actionType) {
       unlockIOSAudio();
       if (state.isListening || state.isThinking) return;
       toggleShellTray(false);
 
-      if (actionType === "word") {
-        pullVocabWord();
-        return;
-      }
-
       setMode("ask");
       state.turnCount++;
+
+      const recentWordsNote = state.recentNewWords.length > 0
+        ? ` Do NOT repeat any of these recent words: ${state.recentNewWords.slice(-12).join(", ")}.`
+        : "";
 
       const actionMeta = {
         whatif: {
@@ -2194,63 +2260,74 @@ Rules:
           thinking: "Picking a cool idiom...",
           prompt: "Teach one super useful everyday American English idiom with a fun short explanation in reply_en, put the idiom in vocab, and ask a personal question using that idiom in follow_up_en.",
           demoBank: DEMO_IDIOMS
+        },
+        word: {
+          label: "🐚 Daily US Word",
+          thinking: "Picking a daily word...",
+          prompt: `DAILY NEW WORD MODE (Saigon Southern Vietnamese warmth):
+             1) Pick ONE super common, practical, everyday American English word or daily-life phrase that real Americans use every single day (about coffee/food, friends, work, mood, commuting, relaxing, shopping — NEVER rare, archaic, or obscure dictionary words!).${recentWordsNote}
+             2) In reply_en: Introduce the word brightly and give 1 short, natural everyday example sentence using it (1-2 short sentences total, no emojis).
+             3) In meaning_vi, vocab[].meaning_vi, and follow_up_vi: Write in warm, affectionate Southern Vietnamese — Saigon style (tiếng Việt miền Nam Sài Gòn thân thương, gần gũi, dễ thương như bạn bè Sài Gòn: dùng tự nhiên các từ như "nè", "nha", "á", "quá trời", "hông", "bồ/mình", "đã lắm", "dễ thương"... — luôn giải thích nghĩa rõ ràng, chính xác, đời thường).
+             4) Put the featured daily word first in vocab with its clear, warm Southern Vietnamese meaning in meaning_vi (NEVER leave meaning_vi blank or generic!).
+             5) In follow_up_en: Ask a short, friendly daily-life question using that word so the user can practice right away, plus 2 natural suggested_replies.`,
+          demoBank: DEMO_DAILY_WORDS
         }
       }[actionType];
 
       if (!actionMeta) return;
 
-      if (!state.apiKey) {
-        setThinkingState(true, actionMeta.thinking);
-        await new Promise((r) => setTimeout(r, 380));
-        setThinkingState(false);
+      const renderDemoSample = (prefixSuffix) => {
         const idx = state.demoIndex[actionType] % actionMeta.demoBank.length;
         state.demoIndex[actionType]++;
         const sample = actionMeta.demoBank[idx];
+        if (actionType === "word" && sample.word) {
+          state.recentNewWords.push(sample.word);
+        }
         renderResponseCard({
           replyEn: sample.reply_en,
-          meaningVi: sample.meaning_vi,
+          meaningVi: prefixSuffix ? `${sample.meaning_vi} ${prefixSuffix}` : sample.meaning_vi,
           mood: sample.mood,
           blush: sample.blush,
-          contextLabel: `${actionMeta.label} (Demo)`,
+          contextLabel: `${actionMeta.label} (${prefixSuffix ? "Fallback" : "Demo"})`,
           wrapQuotes: true,
           followUpEn: sample.follow_up_en,
           followUpVi: sample.follow_up_vi,
           suggestedReplies: sample.suggested_replies,
           vocab: sample.vocab
-        }, { speak: true, includeFollowUp: true });
+        }, { speak: true, includeFollowUp: actionType !== "word" });
+      };
+
+      if (!state.apiKey) {
+        setThinkingState(true, actionMeta.thinking);
+        await new Promise((r) => setTimeout(r, 340));
+        setThinkingState(false);
+        renderDemoSample("");
         return;
       }
 
       setThinkingState(true, actionMeta.thinking);
       try {
-        const aiResult = await callGeminiStructured(
-          `Start a fresh ${actionType} prompt now! Make it different from earlier turns.`,
-          actionMeta.prompt
-        );
+        const userTriggerMsg = actionType === "word"
+          ? `Give me one fresh, super useful everyday American English word with a warm Saigon Southern Vietnamese explanation!${recentWordsNote}`
+          : `Start a fresh ${actionType} prompt now! Make it different from earlier turns.`;
+
+        const aiResult = await callGeminiStructured(userTriggerMsg, actionMeta.prompt);
         if (!aiResult) return;
         setThinkingState(false);
+
+        if (actionType === "word" && Array.isArray(aiResult.vocab) && aiResult.vocab[0]?.word) {
+          state.recentNewWords.push(aiResult.vocab[0].word);
+          if (state.recentNewWords.length > 20) state.recentNewWords.shift();
+        }
+
         renderResponseCard({
           ...aiResult,
           contextLabel: `${actionMeta.label} · Flash`,
           wrapQuotes: true
-        }, { speak: true, includeFollowUp: true });
+        }, { speak: true, includeFollowUp: actionType !== "word" });
       } catch (err) {
         setThinkingState(false);
-        const idx = state.demoIndex[actionType] % actionMeta.demoBank.length;
-        state.demoIndex[actionType]++;
-        const sample = actionMeta.demoBank[idx];
-        renderResponseCard({
-          replyEn: sample.reply_en,
-          meaningVi: `${sample.meaning_vi} (Demo fallback: ${err.message})`,
-          mood: sample.mood,
-          blush: sample.blush,
-          contextLabel: `${actionMeta.label} (Fallback)`,
-          wrapQuotes: true,
-          followUpEn: sample.follow_up_en,
-          followUpVi: sample.follow_up_vi,
-          suggestedReplies: sample.suggested_replies,
-          vocab: sample.vocab
-        }, { speak: true, includeFollowUp: true });
+        renderDemoSample(`(Demo fallback: ${err.message})`);
       }
     }
 
@@ -2820,7 +2897,6 @@ Rules:
       setVoiceGender("female", false);
       setMode("ask");
       renderResponseCard(state.lastRecord, { speak: false });
-      refillVocabQueue();
       requestAnimationFrame(animateLoop);
     });
   </script>
