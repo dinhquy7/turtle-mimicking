@@ -1079,7 +1079,7 @@ Rules:
       voices: [],
       apiKey: "",
       model: DEFAULT_GEMINI_MODEL,
-      previousInteractionId: null,
+      interactionIds: { ask: null, ass: null },
       turnCount: 0,
       isThinking: false,
       isSpeaking: false,
@@ -1368,7 +1368,7 @@ Rules:
       const model = els.geminiModelSelect.value || DEFAULT_GEMINI_MODEL;
       state.apiKey = key;
       state.model = model;
-      state.previousInteractionId = null;
+      state.interactionIds = { ask: null, ass: null };
       try {
         if (key) localStorage.setItem(GEMINI_KEY_STORAGE, key);
         else localStorage.removeItem(GEMINI_KEY_STORAGE);
@@ -1385,7 +1385,7 @@ Rules:
 
     function clearGeminiSettings() {
       state.apiKey = "";
-      state.previousInteractionId = null;
+      state.interactionIds = { ask: null, ass: null };
       els.geminiKeyInput.value = "";
       try {
         localStorage.removeItem(GEMINI_KEY_STORAGE);
@@ -1396,7 +1396,7 @@ Rules:
     }
 
     function resetConversation() {
-      state.previousInteractionId = null;
+      state.interactionIds = { ask: null, ass: null };
       state.turnCount = 0;
       els.btnResetChat.classList.add("hidden");
       cancelCurrentSpeech();
@@ -1417,9 +1417,18 @@ Rules:
     // =========================================================================
     // Mode Management: ASK (Friendly Buddy) vs ASS (Shelly Sassy / Grumpy)
     // =========================================================================
-    function setMode(mode) {
+    function setMode(mode, isInitial = false) {
       if (!["ask", "ass"].includes(mode)) return;
+      const prevMode = state.mode;
+      const modeChanged = !isInitial && prevMode !== mode;
       state.mode = mode;
+
+      if (modeChanged) {
+        // Cancel any in-flight AI request or playing sassy audio from the previous mode
+        state.aiRequestId++;
+        setThinkingState(false);
+        cancelCurrentSpeech();
+      }
 
       const activeAskClass = "px-5 py-1 rounded-full text-xs font-bold transition-all bg-white text-sky-900 shadow flex items-center gap-1.5";
       const activeAssClass = "px-5 py-1 rounded-full text-xs font-bold transition-all bg-rose-500 text-white shadow flex items-center gap-1.5 ring-2 ring-rose-300/60";
@@ -1432,15 +1441,45 @@ Rules:
       els.modeAss.setAttribute("aria-selected", String(mode === "ass"));
 
       if (mode === "ass") {
-        els.textInput.placeholder = "Bother Shelly Sassy if you dare... (weather / time / nonsense!)";
+        els.textInput.placeholder = "Bother Shelly Sassy if you dare... (weather / time / looks / nonsense!)";
         els.contextBadge.className = "inline-block w-1.5 h-1.5 rounded-full bg-rose-400";
         applyExpression("grumpy", false);
         resetAssIdleTimer();
+        if (modeChanged) {
+          renderResponseCard({
+            replyEn: "Ugh, you switched to ASS mode?! Fine. What do you want now?",
+            meaningVi: "Trời đất ơi, bật chế độ ASS cục súc rồi hả?! Được thôi. Muốn hỏi cái gì nói lẹ đi!",
+            mood: "grumpy",
+            blush: false,
+            contextLabel: "😤 ASS · Shelly Sassy Ready",
+            wrapQuotes: true,
+            followUpEn: "Go ahead — ask about the weather, the time, your looks, or some nonsense!",
+            followUpVi: "Ngon thì hỏi thử thời tiết, mấy giờ, vóc dáng, hay nói tào lao đi rồi biết tay tui!",
+            suggestedReplies: ["What's the weather today?", "What time is it?"],
+            vocab: [{ word: "go ahead", meaning_vi: "cứ thử đi nha, nói đi" }]
+          }, { speak: false });
+          setStatus("ASS · Shelly Sassy", "bg-rose-400");
+        }
       } else {
         els.textInput.placeholder = "Ask Shelly anything or answer her What-If...";
         els.contextBadge.className = "inline-block w-1.5 h-1.5 rounded-full bg-cyan-300";
-        if (state.mood === "grumpy") applyExpression("happy", false);
         clearAssIdleTimer();
+        applyExpression("happy", modeChanged);
+        if (modeChanged) {
+          renderResponseCard({
+            replyEn: "Phew! Back to friendly Shelly! What would you like to chat about in English today?",
+            meaningVi: "Phù! Trở lại bé rùa Shelly dễ thương rồi nè! Hôm nay bạn muốn tán gẫu chủ đề gì bằng tiếng Anh nào?",
+            mood: "happy",
+            blush: true,
+            contextLabel: "💬 ASK · Friendly Buddy",
+            wrapQuotes: true,
+            followUpEn: "Ask me anything, or tap my head for a fun What-If scenario!",
+            followUpVi: "Hỏi tớ bất cứ điều gì, hoặc chạm đầu tớ để nhận một tình huống giả định vui nhé!",
+            suggestedReplies: ["Give me a fun What-If!", "How's your day going, Shelly?"],
+            vocab: [{ word: "back to normal", meaning_vi: "trở lại bình thường dễ thương rồi nè" }]
+          }, { speak: false });
+          setStatus("Ready (en-US)", "bg-emerald-400");
+        }
       }
     }
 
@@ -2170,8 +2209,9 @@ Rules:
       return false;
     }
 
-    async function callGeminiStructured(userPrompt, modeContext) {
+    async function callGeminiStructured(userPrompt, modeContext, channel = state.mode) {
       const reqId = ++state.aiRequestId;
+      const threadKey = channel === "ass" ? "ass" : "ask";
       const buildBody = (inputText, extraInstruction = "") => ({
         model: state.model || DEFAULT_GEMINI_MODEL,
         system_instruction: `${SYSTEM_INSTRUCTION_BASE}\n\nCurrent mode directive: ${modeContext}${extraInstruction}`,
@@ -2189,8 +2229,9 @@ Rules:
       });
 
       const executeCall = async (bodyObj, withPrevId) => {
-        const payload = withPrevId && state.previousInteractionId
-          ? { ...bodyObj, previous_interaction_id: state.previousInteractionId }
+        const prevId = state.interactionIds[threadKey];
+        const payload = withPrevId && prevId
+          ? { ...bodyObj, previous_interaction_id: prevId }
           : bodyObj;
 
         const controller = new AbortController();
@@ -2224,8 +2265,8 @@ Rules:
         data = await executeCall(bodyBase, true);
       } catch (err) {
         // Retry once without previous_interaction_id in case the stored interaction expired
-        if (state.previousInteractionId && err.status === 400) {
-          state.previousInteractionId = null;
+        if (state.interactionIds[threadKey] && err.status === 400) {
+          state.interactionIds[threadKey] = null;
           data = await executeCall(bodyBase, false);
         } else {
           throw err;
@@ -2235,7 +2276,7 @@ Rules:
       if (reqId !== state.aiRequestId) return null; // Stale request superseded
 
       if (data.id) {
-        state.previousInteractionId = data.id;
+        state.interactionIds[threadKey] = data.id;
       }
 
       const rawText = extractTextFromInteractionResponse(data);
@@ -2245,9 +2286,11 @@ Rules:
 
       // Automatic safety net: if lite model ever drops Vietnamese diacritics on a normal reply, do 1 fast accented repair pass
       const willTriggerLocalClip =
-        parsed.input_language === "other" ||
-        parsed.input_language === "nonsense" ||
-        (parsed.sassy_clip && parsed.sassy_clip !== "none");
+        threadKey === "ass" && (
+          parsed.input_language === "other" ||
+          parsed.input_language === "nonsense" ||
+          (parsed.sassy_clip && parsed.sassy_clip !== "none")
+        );
 
       if (!willTriggerLocalClip && isMissingVietnameseDiacritics(parsed)) {
         try {
@@ -2267,13 +2310,16 @@ Rules:
         } catch (_) {}
       }
 
+      const friendlyMoods = ["happy", "wink", "surprised", "curious", "proud"];
+      const safeMood = threadKey === "ass"
+        ? "grumpy"
+        : (friendlyMoods.includes(parsed.mood) ? parsed.mood : "happy");
+
       return {
         replyEn: parsed.reply_en || "Whoa, my ocean Wi-Fi blinked! Say that again?",
         meaningVi: parsed.meaning_vi || "Ồ, mạng đại dương của tớ hơi chập chờn! Bạn nói lại nhé?",
-        mood: ["happy", "wink", "surprised", "curious", "proud", "grumpy"].includes(parsed.mood)
-          ? parsed.mood
-          : (state.mode === "ass" ? "grumpy" : "happy"),
-        blush: state.mode === "ass" ? false : Boolean(parsed.blush),
+        mood: safeMood,
+        blush: threadKey === "ass" ? false : Boolean(parsed.blush),
         naturalFix: parsed.natural_fix || "",
         fixNoteVi: parsed.fix_note_vi || "",
         followUpEn: parsed.follow_up_en || "",
@@ -2712,66 +2758,69 @@ Rules:
     }
 
     // =========================================================================
-    // Unified User Turn Handler (ASK / ASS - Shelly Sassy + 3 Custom Audio Clips)
+    // Unified User Turn Handler (ASK = Friendly Buddy | ASS = Shelly Sassy + 8 Clips)
     // =========================================================================
     async function submitUserTurn(rawInput) {
       const text = String(rawInput || "").trim();
+      const isAss = state.mode === "ass";
       toggleShellTray(false);
       clearAssIdleTimer();
 
       if (!text) {
-        if (state.mode === "ass") {
+        if (isAss) {
           unlockIOSAudio({ skipAudioUnlock: true });
           triggerSassyClip("nonsense", "gibberish");
         }
         return;
       }
 
-      // Priority 1 (File 1 / File 4): Weather / temperature questions
-      if (isWeatherQuery(text)) {
-        unlockIOSAudio({ skipAudioUnlock: true });
-        triggerSassyClip("weather", "weather");
-        return;
-      }
+      // Sassy / cục súc custom audio triggers ONLY run in ASS (Shelly Sassy) mode!
+      if (isAss) {
+        // Priority 1 (File 1 / Wildcard): Weather / temperature questions
+        if (isWeatherQuery(text)) {
+          unlockIOSAudio({ skipAudioUnlock: true });
+          triggerSassyClip("weather", "weather");
+          return;
+        }
 
-      // Priority 2 (File 3 / File 6 / File 4): Time / date / day / month / year questions
-      if (isTimeDateQuery(text)) {
-        unlockIOSAudio({ skipAudioUnlock: true });
-        triggerSassyClip("time", "time");
-        return;
-      }
+        // Priority 2 (File 3 / File 6 / Wildcard): Time / date / day / month / year questions
+        if (isTimeDateQuery(text)) {
+          unlockIOSAudio({ skipAudioUnlock: true });
+          triggerSassyClip("time", "time");
+          return;
+        }
 
-      // Priority 3 (File 5 / File 4): Body / figure / handsome / pretty / calling Shelly ugly
-      if (isLooksOrBodyQuery(text)) {
-        unlockIOSAudio({ skipAudioUnlock: true });
-        triggerSassyClip("looks", "looks");
-        return;
-      }
+        // Priority 3 (File 5 / Wildcard): Body / figure / handsome / pretty / calling Shelly ugly
+        if (isLooksOrBodyQuery(text)) {
+          unlockIOSAudio({ skipAudioUnlock: true });
+          triggerSassyClip("looks", "looks");
+          return;
+        }
 
-      // Priority 4 (File 2 / File 4): Foreign language (not English or Vietnamese)
-      if (isForeignLanguage(text)) {
-        unlockIOSAudio({ skipAudioUnlock: true });
-        triggerSassyClip("nonsense", "foreign-lang");
-        return;
-      }
+        // Priority 4 (File 2 / Wildcard): Foreign language (not English or Vietnamese)
+        if (isForeignLanguage(text)) {
+          unlockIOSAudio({ skipAudioUnlock: true });
+          triggerSassyClip("nonsense", "foreign-lang");
+          return;
+        }
 
-      // Priority 5 (File 2 / File 4): Gibberish / keyboard mash / pointless input
-      if (isGibberishOrNonsense(text)) {
-        unlockIOSAudio({ skipAudioUnlock: true });
-        triggerSassyClip("nonsense", "gibberish");
-        return;
-      }
+        // Priority 5 (File 2 / Wildcard): Gibberish / keyboard mash / pointless input
+        if (isGibberishOrNonsense(text)) {
+          unlockIOSAudio({ skipAudioUnlock: true });
+          triggerSassyClip("nonsense", "gibberish");
+          return;
+        }
 
-      // Priority 6 (File 2 / File 4): Classic silly/absurd questions
-      if (isSillyQuestion(text)) {
-        unlockIOSAudio({ skipAudioUnlock: true });
-        triggerSassyClip("nonsense", "silly");
-        return;
+        // Priority 6 (File 2 / Wildcard): Classic silly/absurd questions
+        if (isSillyQuestion(text)) {
+          unlockIOSAudio({ skipAudioUnlock: true });
+          triggerSassyClip("nonsense", "silly");
+          return;
+        }
       }
 
       unlockIOSAudio();
       state.turnCount++;
-      const isAss = state.mode === "ass";
 
       if (!state.apiKey) {
         setThinkingState(true, isAss ? "Rolling eyes..." : "Thinking...");
@@ -2794,33 +2843,37 @@ Rules:
              - Highlight 1-3 real sassy/colloquial American English expressions in vocab (with accented Vietnamese meanings) and throw a grumpy follow-up question in follow_up_en.
              - Set input_language STRICTLY: "en" ONLY for coherent English, "vi" ONLY for coherent Vietnamese, "other" for ANY other language (including romaji, pinyin, or English-mic phonetic distortions of Japanese/Korean/Chinese/French/Spanish/German/Thai/Russian/etc.), or "nonsense" for gibberish or absurdly silly/pointless questions.
              - Set sassy_clip: "weather" if asking about weather/temperature; "time" if asking about time/date/day/month/year; "looks" if asking/talking about personal body/weight/height/being handsome/pretty/ugly OR calling Shelly ugly/fat; "nonsense" if input_language is "other" or "nonsense" or the question is silly/pointless; otherwise "none".`
-          : `ASK MODE: Chat naturally as Shelly the friendly American English turtle buddy.
-             Answer the user's message directly in 1-2 lively sentences, give natural accented Vietnamese translation, highlight 1-3 cool phrases in vocab, and ask a fun follow-up question or creative "What if...?" twist in follow_up_en.
-             STRICTLY classify input_language: "en" ONLY for coherent English, "vi" ONLY for coherent Vietnamese, "other" for ANY other language (even romaji/pinyin or phonetically misspelled foreign speech from an English mic!), or "nonsense" for gibberish/absurdly silly questions.
-             Set sassy_clip: "weather" if asking about weather/temperature; "time" if asking about time/date/day/month/year; "looks" if asking/talking about personal body/weight/height/being handsome/pretty/ugly OR calling Shelly ugly/fat; "nonsense" if input_language is "other" or "nonsense"; otherwise "none".`;
+          : `ASK MODE (FRIENDLY, SWEET, ENCOURAGING SHELLY — NEVER GRUMPY!):
+             You are cheerful, warm, patient, upbeat Shelly the baby sea turtle! NEVER be grumpy, annoyed, sarcastic, or rude in ASK mode.
+             - Answer the user's message directly and warmly in 1-2 natural everyday American English sentences.
+             - Give a warm, friendly Vietnamese translation WITH FULL UTF-8 DIACRITICS in meaning_vi and follow_up_vi.
+             - ALWAYS pick a friendly mood ("happy", "wink", "surprised", "curious", or "proud") — NEVER "grumpy"!
+             - Highlight 1-3 useful phrases in vocab and ask an engaging follow-up question or fun What-If twist in follow_up_en.
+             - ALWAYS set sassy_clip to "none" and input_language to "en" or "vi" in ASK mode.`;
 
-        const aiResult = await callGeminiStructured(text, directive);
+        const aiResult = await callGeminiStructured(text, directive, isAss ? "ass" : "ask");
         if (!aiResult) return; // superseded
         setThinkingState(false);
 
-        // Enforce File 2 whenever Gemini classifies the speech/text as a non-EN/VI language!
-        if (aiResult.inputLanguage === "other") {
-          triggerSassyClip("nonsense", "foreign-lang");
-          return;
-        }
-        if (aiResult.inputLanguage === "nonsense") {
-          triggerSassyClip("nonsense", "silly");
-          return;
-        }
-        // If Gemini detects weather / time / silly-nonsense dynamically, fire the matching custom sassy audio clip!
-        if (aiResult.sassyClip && aiResult.sassyClip !== "none") {
-          triggerSassyClip(aiResult.sassyClip, aiResult.sassyClip === "nonsense" ? "silly" : aiResult.sassyClip);
-          return;
+        // Only trigger sassy roast clips in ASS mode!
+        if (isAss) {
+          if (aiResult.inputLanguage === "other") {
+            triggerSassyClip("nonsense", "foreign-lang");
+            return;
+          }
+          if (aiResult.inputLanguage === "nonsense") {
+            triggerSassyClip("nonsense", "silly");
+            return;
+          }
+          if (aiResult.sassyClip && aiResult.sassyClip !== "none") {
+            triggerSassyClip(aiResult.sassyClip, aiResult.sassyClip === "nonsense" ? "silly" : aiResult.sassyClip);
+            return;
+          }
         }
 
         renderResponseCard({
           ...aiResult,
-          mood: isAss ? "grumpy" : aiResult.mood,
+          mood: isAss ? "grumpy" : (aiResult.mood === "grumpy" ? "happy" : aiResult.mood),
           blush: isAss ? false : aiResult.blush,
           contextLabel: isAss ? "😤 ASS · Shelly Sassy" : "💬 ASK · Gemini Flash",
           wrapQuotes: true
@@ -2949,7 +3002,7 @@ Rules:
       if (state.isListening || state.isThinking) return;
       toggleShellTray(false);
 
-      setMode("ask");
+      setMode("ask", true);
       state.turnCount++;
 
       const recentWordsNote = state.recentNewWords.length > 0
@@ -3251,14 +3304,20 @@ Rules:
         setStatus(`Listening (${secLeft}s)...`, "bg-rose-400");
       }, 500);
 
-      // Only trigger File 2 (sassy-nonsense.mp3) after a FULL 10 seconds with no speech!
+      // Only trigger File 2 (sassy-nonsense.mp3) after a FULL 10 seconds with no speech in ASS mode!
       state.micSilenceTimer = setTimeout(() => {
         if (!state.micWantListening || state.micGotResult || state.micManualStop) return;
         state.micWantListening = false;
         clearMicTimers();
         resetMicButtonUI();
         try { recognition.stop(); } catch (_) {}
-        triggerSassyClip("nonsense", "silent-mic");
+        if (state.mode === "ass") {
+          triggerSassyClip("nonsense", "silent-mic");
+        } else {
+          setStatus("Ready (en-US)", "bg-emerald-400");
+          els.speechBubbleText.textContent = `"Didn't hear anything — tap the mic whenever you're ready!"`;
+          els.speechMeaningSub.textContent = "Tớ chưa nghe thấy tiếng bạn — cứ bấm lại nút micro khi nào sẵn sàng nhé!";
+        }
       }, MIC_SILENCE_TIMEOUT_MS);
 
       try {
@@ -3762,7 +3821,7 @@ Rules:
         window.speechSynthesis.onvoiceschanged = () => refreshVoices();
       }
       setVoiceGender("female", false);
-      setMode("ask");
+      setMode("ask", true);
       renderResponseCard(state.lastRecord, { speak: false });
       // Gently warm up browser cache for all 3 normalized sassy MP3 clips
       Object.values(SASSY_AUDIO_MAP).forEach((url) => {
