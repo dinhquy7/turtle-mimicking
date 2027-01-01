@@ -724,10 +724,15 @@
           },
           description: "1 to 3 standout American English words or expressions from the response."
         },
+        input_language: {
+          type: "string",
+          enum: ["en", "vi", "other", "nonsense"],
+          description: "STRICTLY classify the user input: 'en' ONLY if coherent English; 'vi' ONLY if coherent Vietnamese; 'other' if ANY other language (Japanese, Korean, Chinese, French, Spanish, German, Thai, Russian, Italian, Portuguese, Indonesian, etc. — INCLUDING romaji, pinyin, or English-mic phonetic spellings of foreign speech); 'nonsense' if gibberish or absurdly silly/pointless."
+        },
         sassy_clip: {
           type: "string",
           enum: ["none", "weather", "nonsense", "time"],
-          description: "Set 'weather' if user asks about weather/temperature; 'time' if user asks about time/date/day/month/year; 'nonsense' if user asks a silly/absurd/pointless question, uses a language other than English or Vietnamese, or types nonsense; otherwise 'none'."
+          description: "Set 'weather' if user asks about weather/temperature; 'time' if user asks about time/date/day/month/year; 'nonsense' if input_language is 'other' or 'nonsense', or user asks a silly/dumb/pointless question; otherwise 'none'."
         }
       },
       required: [
@@ -741,6 +746,7 @@
         "follow_up_vi",
         "suggested_replies",
         "vocab",
+        "input_language",
         "sassy_clip"
       ]
     };
@@ -2228,8 +2234,13 @@ Rules:
 
       let parsed = parseStructuredJson(rawText);
 
-      // Automatic safety net: if lite model ever drops Vietnamese diacritics, do 1 fast accented repair pass
-      if (isMissingVietnameseDiacritics(parsed)) {
+      // Automatic safety net: if lite model ever drops Vietnamese diacritics on a normal reply, do 1 fast accented repair pass
+      const willTriggerLocalClip =
+        parsed.input_language === "other" ||
+        parsed.input_language === "nonsense" ||
+        (parsed.sassy_clip && parsed.sassy_clip !== "none");
+
+      if (!willTriggerLocalClip && isMissingVietnameseDiacritics(parsed)) {
         try {
           const repairPrompt = `Keep reply_en, mood, blush, natural_fix, follow_up_en, and suggested_replies identical, but rewrite meaning_vi, fix_note_vi, follow_up_vi, and every vocab[].meaning_vi into proper Vietnamese WITH FULL UTF-8 DIACRITICS (tiếng Việt có dấu đầy đủ, không viết không dấu).\nOriginal JSON:\n${JSON.stringify(parsed)}`;
           const repairData = await executeCall(
@@ -2260,6 +2271,7 @@ Rules:
         followUpVi: parsed.follow_up_vi || "",
         suggestedReplies: Array.isArray(parsed.suggested_replies) ? parsed.suggested_replies : [],
         vocab: Array.isArray(parsed.vocab) ? parsed.vocab : [],
+        inputLanguage: ["en", "vi", "other", "nonsense"].includes(parsed.input_language) ? parsed.input_language : "en",
         sassyClip: ["none", "weather", "nonsense", "time"].includes(parsed.sassy_clip) ? parsed.sassy_clip : "none"
       };
     }
@@ -2289,11 +2301,14 @@ Rules:
     function isForeignLanguage(rawText) {
       const text = String(rawText || "").trim();
       if (!text) return false;
-      // Non-Latin scripts: CJK, Kana, Hangul, Cyrillic, Arabic, Thai, Devanagari, Greek, Hebrew, Lao, Khmer
-      const nonLatinRe = /[\u0370-\u03FF\u0400-\u052F\u0590-\u06FF\u0900-\u097F\u0E00-\u0EFF\u1780-\u17FF\u3040-\u30FF\u3400-\u4DBF\u4E00-\u9FFF\uAC00-\uD7AF]/;
+      // 1. Non-Latin scripts: CJK, Kana, Hangul, Cyrillic, Arabic, Thai, Devanagari, Greek, Hebrew, Lao, Khmer, Myanmar, Bengali, Tamil
+      const nonLatinRe = /[\u0370-\u03FF\u0400-\u052F\u0590-\u06FF\u0900-\u09FF\u0B80-\u0BFF\u0E00-\u0EFF\u1000-\u109F\u1780-\u17FF\u3040-\u30FF\u3400-\u4DBF\u4E00-\u9FFF\uAC00-\uD7AF]/;
       if (nonLatinRe.test(text)) return true;
-      // Common foreign-language greetings/phrases (French, Spanish, German, Japanese/Korean/Chinese/Thai romanized, Russian, Italian)
-      const foreignPhraseRe = /\b(bonjour|bonsoir|merci beaucoup|comment ça va|s'il vous plaît|je t'aime|hola|gracias|buenos días|buenas noches|como estas|cómo estás|por favor|guten tag|guten morgen|danke schön|danke|wie geht|ich liebe dich|konnichiwa|arigato|arigatou|ohayo|ohayou|sayonara|sumimasen|annyeong|annyeonghaseyo|kamsahamnida|gamsahamnida|saranghae|oppa|sawadee|sawasdee|khob khun|ni hao|nihao|xie xie|xiexie|wo ai ni|privet|spasibo|ciao bella|buongiorno)\b/i;
+      // 2. Non-Vietnamese / non-English Latin diacritics (Spanish, French, German, Portuguese, Nordic, Turkish, Slavic)
+      const foreignLatinCharsRe = /[ñÑ¿¡çÇßäÄöÖüÜåÅøØæÆğĞşŞıİłŁžŽšŠčČřŘěĚůŮëËïÏ]/;
+      if (foreignLatinCharsRe.test(text)) return true;
+      // 3. Common foreign words, phrases, romaji/pinyin & frequent en-US mic phonetic spellings
+      const foreignPhraseRe = /\b(bonjour|bonsoir|salut|merci|comment allez|comment ca va|ca va|tres bien|je suis|je t'aime|je ne sais|s'il vous|au revoir|excusez|parlez|francais|mon ami|pourquoi|beaucoup|hola|gracias|buenos dias|buenas noches|buenas tardes|como estas|que pasa|que tal|por favor|lo siento|te quiero|te amo|donde esta|habla espanol|adios|hasta luego|mucho gusto|no entiendo|guten tag|guten morgen|guten abend|danke|bitte|wie geht|ich bin|ich liebe|entschuldigung|tschuss|auf wiedersehen|sprechen|deutsch|sehr gut|konnichiwa|konichiwa|konbanwa|arigato|arigatou|ohayo|ohayou|sayonara|sumimasen|gomennasai|watashi|anata|kawaii|sugoi|daijoubu|daijobu|itadakimasu|yoroshiku|genki desu|ogenki|yamete|oyasumi|nihongo|cone ichi|annyeong|anyong|anyeong|annyeonghaseyo|kamsahamnida|gamsahamnida|saranghae|saranghaeyo|mianhae|mianhaeyo|joesonghamnida|gwaenchanha|daebak|jinjja|aigoo|oppa|unnie|gomawo|komawo|jeongmal|ottoke|eotteoke|ni hao|nihao|xie xie|xiexie|wo ai ni|zai jian|zaijian|dui bu qi|duibuqi|mei guan xi|bu ke qi|hen hao|shenme|weishenme|zhongguo|ni chi le ma|knee how|nee how|sawadee|sawasdee|khob khun|kop kun|mai pen rai|ciao|buongiorno|buonasera|grazie|prego|scusa|per favore|come stai|arrivederci|privet|spasibo|kak dela|dosvidaniya|khorosho|obrigado|obrigada|tudo bem|bom dia|boa noite|selamat pagi|terima kasih|apa kabar|kamusta|salamat|mahal kita)\b/i;
       return foreignPhraseRe.test(text);
     }
 
@@ -2570,24 +2585,29 @@ Rules:
              - ALWAYS set mood to "grumpy" and blush to false.
              - Translate reply_en and follow_up_vi into punchy, grumpy, hilariously blunt Saigon Southern Vietnamese WITH FULL UTF-8 DIACRITICS (tiếng Việt có dấu đầy đủ, giọng cục súc khó chịu hài hước: "Trời đất ơi...", "Mắc mớ gì...", "Khổ quá trời...").
              - Highlight 1-3 real sassy/colloquial American English expressions in vocab (with accented Vietnamese meanings) and throw a grumpy follow-up question in follow_up_en.
-             - Set sassy_clip: "weather" if asking about weather/temperature; "time" if asking about time/date/day/month/year; "nonsense" if the question is silly/absurd/pointless/gibberish or in a language other than English or Vietnamese; otherwise "none".`
+             - Set input_language STRICTLY: "en" ONLY for coherent English, "vi" ONLY for coherent Vietnamese, "other" for ANY other language (including romaji, pinyin, or English-mic phonetic distortions of Japanese/Korean/Chinese/French/Spanish/German/Thai/Russian/etc.), or "nonsense" for gibberish or absurdly silly/pointless questions.
+             - Set sassy_clip: "weather" if asking about weather/temperature; "time" if asking about time/date/day/month/year; "nonsense" if input_language is "other" or "nonsense" or the question is silly/pointless; otherwise "none".`
           : `ASK MODE: Chat naturally as Shelly the friendly American English turtle buddy.
              Answer the user's message directly in 1-2 lively sentences, give natural accented Vietnamese translation, highlight 1-3 cool phrases in vocab, and ask a fun follow-up question or creative "What if...?" twist in follow_up_en.
-             Set sassy_clip: "weather" if asking about weather/temperature; "time" if asking about time/date/day/month/year; "nonsense" if clearly gibberish, absurdly silly, or a language other than English or Vietnamese; otherwise "none".`;
+             STRICTLY classify input_language: "en" ONLY for coherent English, "vi" ONLY for coherent Vietnamese, "other" for ANY other language (even romaji/pinyin or phonetically misspelled foreign speech from an English mic!), or "nonsense" for gibberish/absurdly silly questions.
+             Set sassy_clip: "weather" if asking about weather/temperature; "time" if asking about time/date/day/month/year; "nonsense" if input_language is "other" or "nonsense"; otherwise "none".`;
 
         const aiResult = await callGeminiStructured(text, directive);
         if (!aiResult) return; // superseded
         setThinkingState(false);
 
-        // If Gemini detects a weather/time/silly-nonsense question dynamically, fire the matching custom sassy audio clip!
+        // Enforce File 2 whenever Gemini classifies the speech/text as a non-EN/VI language!
+        if (aiResult.inputLanguage === "other") {
+          triggerSassyClip("nonsense", "foreign-lang");
+          return;
+        }
+        if (aiResult.inputLanguage === "nonsense") {
+          triggerSassyClip("nonsense", "silly");
+          return;
+        }
+        // If Gemini detects weather / time / silly-nonsense dynamically, fire the matching custom sassy audio clip!
         if (aiResult.sassyClip && aiResult.sassyClip !== "none") {
-          triggerSassyClip(aiResult.sassyClip, "silly", {
-            ...aiResult,
-            contextLabel: aiResult.sassyClip === "weather"
-              ? "⛈️ Shelly Sassy · Weather Roast"
-              : (aiResult.sassyClip === "time" ? "⏰ Shelly Sassy · Check Your Clock!" : "🙄 Shelly Sassy · 1MB Brain Alert!"),
-            wrapQuotes: true
-          });
+          triggerSassyClip(aiResult.sassyClip, aiResult.sassyClip === "nonsense" ? "silly" : aiResult.sassyClip);
           return;
         }
 
