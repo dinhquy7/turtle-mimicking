@@ -727,12 +727,12 @@
         input_language: {
           type: "string",
           enum: ["en", "vi", "other", "nonsense"],
-          description: "STRICTLY classify the user input: 'en' ONLY if coherent English; 'vi' ONLY if coherent Vietnamese; 'other' if ANY other language (Japanese, Korean, Chinese, French, Spanish, German, Thai, Russian, Italian, Portuguese, Indonesian, etc. — INCLUDING romaji, pinyin, or English-mic phonetic spellings of foreign speech); 'nonsense' if gibberish or absurdly silly/pointless."
+          description: "Classify the user input: 'en' for any real English question/statement; 'vi' for any real Vietnamese question/statement; 'other' ONLY if it is a language other than English or Vietnamese (Japanese, Korean, Chinese, French, Spanish, German, Thai, Russian, etc., including romaji/pinyin or phonetic misspellings); 'nonsense' ONLY for unreadable gibberish or keyboard mash — NEVER mark real everyday questions as 'nonsense'."
         },
         sassy_clip: {
           type: "string",
           enum: ["none", "weather", "nonsense", "time", "looks"],
-          description: "Set 'weather' if user asks about weather/temperature; 'time' if user asks about time/date/day/month/year; 'looks' if user asks/talks about their own body/figure/weight/height/attractiveness (handsome/pretty/cute/ugly/fat/skinny) OR insults/teases Shelly as ugly/fat; 'nonsense' if input_language is 'other' or 'nonsense', or user asks a silly/dumb/pointless question; otherwise 'none'."
+          description: "DEFAULT to 'none' so you answer the user's question yourself! ONLY set 'weather' for weather/temperature; 'time' for clock/date/day/month/year; 'looks' for body/weight/height/handsome/pretty/calling Shelly ugly; 'nonsense' ONLY if input_language is 'other' or unreadable gibberish."
         }
       },
       required: [
@@ -1916,7 +1916,8 @@ Rules:
         const utterance = new SpeechSynthesisUtterance(clause.text);
         utterance.lang = "en-US";
         if (voice) utterance.voice = voice;
-        utterance.pitch = pitch;
+        // Subtly lower deadpan/gloomy pitch when AI speaks in ASS (Shelly Sassy) mode
+        utterance.pitch = state.mode === "ass" ? Math.max(0.68, pitch * 0.88) : pitch;
         utterance.rate = effectiveRate;
         utterance.volume = 1.0;
 
@@ -2835,14 +2836,14 @@ Rules:
       setThinkingState(true, isAss ? "Shelly Sassy is annoyed..." : "Shelly is thinking...");
       try {
         const directive = isAss
-          ? `ASS MODE (SHELLY SASSY — GRUMPY & BLUNT):
-             Switch persona completely! You are now "Shelly Sassy", a hilarious, super grumpy, impatient, sarcastic, eye-rolling, brutally blunt ("rất khó chịu, cục súc, xéo xắt") baby sea turtle!
-             - Answer the user's input in 1-2 short, snappy, exasperated, attitude-filled everyday American English sentences (e.g., sighing "Ugh, seriously?", complaining they woke you up, roasting them playfully like a grumpy sitcom character — keep it comedic and fun, no hate speech or slurs).
+          ? `ASS MODE (SHELLY SASSY — GRUMPY, GLOOMY, ANNOYED & BLUNT AI):
+             Switch persona completely! You are now "Shelly Sassy", a hilarious, gloomy, perpetually tired, super grumpy, sarcastic, eye-rolling, brutally blunt ("sassy, gloomy, cục súc, khó chịu, cằn nhằn") baby sea turtle!
+             - IMPORTANT: For ALL general questions outside weather/time/looks/foreign-language/gibberish (e.g., food, work, study, hobbies, feelings, advice, facts, casual chat), YOU MUST ACTUALLY ANSWER THE USER'S QUESTION directly and accurately, while keeping 100% grumpy, gloomy, reluctant, sassy attitude!
+             - Keep reply_en to 1-2 short, punchy, exasperated American English sentences (e.g., sighing "Ugh, seriously?", complaining you're tired or gloomy, yet still giving a blunt real answer — comedic sitcom style, no slurs or hate speech).
              - ALWAYS set mood to "grumpy" and blush to false.
-             - Translate reply_en and follow_up_vi into punchy, grumpy, hilariously blunt Saigon Southern Vietnamese WITH FULL UTF-8 DIACRITICS (tiếng Việt có dấu đầy đủ, giọng cục súc khó chịu hài hước: "Trời đất ơi...", "Mắc mớ gì...", "Khổ quá trời...").
-             - Highlight 1-3 real sassy/colloquial American English expressions in vocab (with accented Vietnamese meanings) and throw a grumpy follow-up question in follow_up_en.
-             - Set input_language STRICTLY: "en" ONLY for coherent English, "vi" ONLY for coherent Vietnamese, "other" for ANY other language (including romaji, pinyin, or English-mic phonetic distortions of Japanese/Korean/Chinese/French/Spanish/German/Thai/Russian/etc.), or "nonsense" for gibberish or absurdly silly/pointless questions.
-             - Set sassy_clip: "weather" if asking about weather/temperature; "time" if asking about time/date/day/month/year; "looks" if asking/talking about personal body/weight/height/being handsome/pretty/ugly OR calling Shelly ugly/fat; "nonsense" if input_language is "other" or "nonsense" or the question is silly/pointless; otherwise "none".`
+             - Translate reply_en and follow_up_vi into punchy, grumpy, gloomy, hilariously blunt Saigon Southern Vietnamese WITH FULL UTF-8 DIACRITICS (tiếng Việt có dấu đầy đủ, giọng cọc cằn khó chịu mà buồn cười: "Trời đất ơi...", "Khổ quá trời...", "Mệt ghê á...", "Hỏi hoài vậy trời...").
+             - Highlight 1-3 real sassy/colloquial American English expressions in vocab (with accented Vietnamese meanings) and throw a grumpy/unimpressed follow-up question in follow_up_en.
+             - DEFAULT sassy_clip to "none" and input_language to "en" or "vi" for real questions! ONLY set input_language="other" for non-English/non-Vietnamese languages, or sassy_clip="weather"|"time"|"looks"|"nonsense" if it strictly matches weather/temperature, clock/date, body/looks/calling Shelly ugly, or unreadable gibberish.`
           : `ASK MODE (FRIENDLY, SWEET, ENCOURAGING SHELLY — NEVER GRUMPY!):
              You are cheerful, warm, patient, upbeat Shelly the baby sea turtle! NEVER be grumpy, annoyed, sarcastic, or rude in ASK mode.
              - Answer the user's message directly and warmly in 1-2 natural everyday American English sentences.
@@ -2855,18 +2856,14 @@ Rules:
         if (!aiResult) return; // superseded
         setThinkingState(false);
 
-        // Only trigger sassy roast clips in ASS mode!
+        // Only trigger sassy MP3 roast clips in ASS mode for the strict audio categories!
         if (isAss) {
           if (aiResult.inputLanguage === "other") {
             triggerSassyClip("nonsense", "foreign-lang");
             return;
           }
-          if (aiResult.inputLanguage === "nonsense") {
-            triggerSassyClip("nonsense", "silly");
-            return;
-          }
           if (aiResult.sassyClip && aiResult.sassyClip !== "none") {
-            triggerSassyClip(aiResult.sassyClip, aiResult.sassyClip === "nonsense" ? "silly" : aiResult.sassyClip);
+            triggerSassyClip(aiResult.sassyClip, aiResult.sassyClip === "nonsense" ? "gibberish" : aiResult.sassyClip);
             return;
           }
         }
@@ -2875,7 +2872,7 @@ Rules:
           ...aiResult,
           mood: isAss ? "grumpy" : (aiResult.mood === "grumpy" ? "happy" : aiResult.mood),
           blush: isAss ? false : aiResult.blush,
-          contextLabel: isAss ? "😤 ASS · Shelly Sassy" : "💬 ASK · Gemini Flash",
+          contextLabel: isAss ? "😤 ASS · Shelly Sassy AI" : "💬 ASK · Gemini Flash",
           wrapQuotes: true
         }, { speak: true, includeFollowUp: true });
         if (isAss) resetAssIdleTimer();
