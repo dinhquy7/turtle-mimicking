@@ -1098,6 +1098,7 @@ Rules:
       idleRoastedThisStretch: false,
       hasUserInteracted: false,
       lastPlayedAudioUrl: "",
+      wildcardCursor: 0,
       categoryPlayCount: { weather: 0, nonsense: 0, time: 0, looks: 0 },
       speechRate: 1.0, // 0.5 | 0.75 | 1.0
       activeSpeechRate: 1.0,
@@ -1155,13 +1156,16 @@ Rules:
 
     let audioCtx = null;
     const SASSY_AUDIO_MAP = {
-      weather: "sassy-weather.mp3",     // File 1: weather / temperature
-      nonsense: "sassy-nonsense.mp3",   // File 2: silly / idle / silent mic / foreign lang / gibberish
-      time: "sassy-time.mp3",           // File 3: time / date (v1)
-      wildcard: "sassy-wildcard.mp3",   // File 4: universal anti-repetition sassy wildcard
-      looks: "sassy-looks.mp3",         // File 5: body / handsome / pretty / calling Shelly ugly
-      time2: "sassy-time-2.mp3"         // File 6: time / date (v2 - "Today is TODAY!")
+      weather: "sassy-weather.mp3",       // File 1: weather / temperature
+      nonsense: "sassy-nonsense.mp3",     // File 2: silly / idle / silent mic / foreign lang / gibberish
+      time: "sassy-time.mp3",             // File 3: time / date (v1)
+      wildcard: "sassy-wildcard.mp3",     // File 4: universal wildcard #1 ("Use your eyes!")
+      looks: "sassy-looks.mp3",           // File 5: body / handsome / pretty / calling Shelly ugly
+      time2: "sassy-time-2.mp3",          // File 6: time / date (v2 - "Today is TODAY!")
+      wildcard2: "sassy-wildcard-2.mp3",  // File 7: universal wildcard #2 ("Too many dumb questions!")
+      wildcard3: "sassy-wildcard-3.mp3"   // File 8: universal wildcard #3 ("Why so complicated?!")
     };
+    const WILDCARD_KEYS = ["wildcard", "wildcard2", "wildcard3"];
     const sassyAudio = new Audio(SASSY_AUDIO_MAP.weather);
     sassyAudio.preload = "auto";
     sassyAudio.playsInline = true;
@@ -2367,17 +2371,32 @@ Rules:
       return { timeEn, dateEn, dateVi };
     }
 
+    function pickNextWildcardKey() {
+      const lastUrl = state.lastPlayedAudioUrl;
+      for (let i = 0; i < WILDCARD_KEYS.length; i++) {
+        const key = WILDCARD_KEYS[(state.wildcardCursor + i) % WILDCARD_KEYS.length];
+        if (SASSY_AUDIO_MAP[key] !== lastUrl) {
+          state.wildcardCursor = (state.wildcardCursor + i + 1) % WILDCARD_KEYS.length;
+          return key;
+        }
+      }
+      const fallback = WILDCARD_KEYS[state.wildcardCursor % WILDCARD_KEYS.length];
+      state.wildcardCursor = (state.wildcardCursor + 1) % WILDCARD_KEYS.length;
+      return fallback;
+    }
+
     // Smart anti-repetition track picker: rotates File 3 & File 6 for time,
-    // and naturally mixes in File 4 (wildcard) across all categories so Shelly never feels repetitive!
+    // and naturally rotates the 3-clip Wildcard Pool (File 4, File 7, File 8) across all categories!
     function pickSassyTrackKey(category) {
       const count = state.categoryPlayCount[category] || 0;
       state.categoryPlayCount[category] = count + 1;
       const lastUrl = state.lastPlayedAudioUrl;
 
       if (category === "time") {
-        // Alternate cleanly between File 3 (time), File 6 (time2), and File 4 (wildcard)
-        const cycle = ["time", "time2", "wildcard"];
+        // Alternate cleanly between File 3 (time), File 6 (time2), and Wildcard Pool (File 4 / 7 / 8)
+        const cycle = ["time", "time2", "wildcard_pool"];
         let chosen = cycle[count % cycle.length];
+        if (chosen === "wildcard_pool") return pickNextWildcardKey();
         if (SASSY_AUDIO_MAP[chosen] === lastUrl) {
           chosen = chosen === "time" ? "time2" : "time";
         }
@@ -2385,27 +2404,27 @@ Rules:
       }
 
       if (category === "looks") {
-        // First trigger plays File 5 (looks); subsequent triggers mix File 5 & File 4 (wildcard)
+        // First trigger plays File 5 (looks); subsequent triggers mix File 5 & Wildcard Pool (File 4 / 7 / 8)
         if (count === 0) return "looks";
-        if (SASSY_AUDIO_MAP.looks === lastUrl || Math.random() < 0.35) return "wildcard";
+        if (SASSY_AUDIO_MAP.looks === lastUrl || Math.random() < 0.45) return pickNextWildcardKey();
         return "looks";
       }
 
       if (category === "weather") {
-        // First trigger plays File 1 (weather); repeats rotate with File 4 (wildcard)
+        // First trigger plays File 1 (weather); repeats rotate with Wildcard Pool (File 4 / 7 / 8)
         if (count === 0) return "weather";
-        if (SASSY_AUDIO_MAP.weather === lastUrl || Math.random() < 0.32) return "wildcard";
+        if (SASSY_AUDIO_MAP.weather === lastUrl || Math.random() < 0.45) return pickNextWildcardKey();
         return "weather";
       }
 
-      // category === "nonsense": File 2 first, then rotate with File 4 (wildcard) to stay fresh
+      // category === "nonsense": File 2 first, then rotate with Wildcard Pool (File 4 / 7 / 8)
       if (count === 0) return "nonsense";
-      if (SASSY_AUDIO_MAP.nonsense === lastUrl || Math.random() < 0.35) return "wildcard";
+      if (SASSY_AUDIO_MAP.nonsense === lastUrl || Math.random() < 0.45) return pickNextWildcardKey();
       return "nonsense";
     }
 
     function buildSassyClipCard(category, trackKey, reason = "") {
-      // File 4: Universal Wildcard ("Use your eyes! Asking me dumb questions again, go check the website!")
+      // File 4: Universal Wildcard #1 ("Use your eyes! Asking me dumb questions again, go check the website!")
       if (trackKey === "wildcard") {
         const wildcardContext = {
           weather: "⛈️ Shelly Sassy · Use Your Eyes!",
@@ -2428,6 +2447,60 @@ Rules:
           vocab: [
             { word: "use your eyes", meaning_vi: "tự mở mắt ra nhìn giùm cái đi nha" },
             { word: "look it up", meaning_vi: "tự tra cứu trên mạng đi nè" }
+          ]
+        };
+      }
+
+      // File 7: Universal Wildcard #2 ("Why are you asking too many dumb questions, huh?!")
+      if (trackKey === "wildcard2") {
+        const w2Context = {
+          weather: "⛈️ Shelly Sassy · Too Many Questions!",
+          time: "⏰ Shelly Sassy · Too Many Questions!",
+          looks: "🪞 Shelly Sassy · Too Many Questions!",
+          nonsense: "😤 Shelly Sassy · Too Many Questions!"
+        }[category] || "😤 Shelly Sassy · Too Many Questions!";
+
+        return {
+          replyEn: "Man, why are you asking SO many dumb questions today, huh?! Give this poor little turtle a break already!",
+          meaningVi: "Trời đất ơi, sao bữa nay hỏi quá trời quá đất mấy câu ngớ ngẩn vậy hả?! Tha cho con rùa bé nhỏ này một bữa đi nha!",
+          mood: "grumpy",
+          blush: false,
+          contextLabel: w2Context,
+          wrapQuotes: true,
+          audioUrl: SASSY_AUDIO_MAP.wildcard2,
+          followUpEn: "Can you ask me ONE normal question — just one?!",
+          followUpVi: "Hỏi tui ĐÚNG MỘT câu bình thường được hông — một câu thôi á?!",
+          suggestedReplies: ["Alright alright, my bad!", "Tell me a fun What-If!"],
+          vocab: [
+            { word: "give me a break", meaning_vi: "tha cho tui đi, bớt hỏi giùm cái" },
+            { word: "too many", meaning_vi: "quá trời nhiều luôn" }
+          ]
+        };
+      }
+
+      // File 8: Universal Wildcard #3 ("Why so complicated?! This is YOUR life, how much did you sleep last night?!")
+      if (trackKey === "wildcard3") {
+        const w3Context = {
+          weather: "⛈️ Shelly Sassy · Why So Complicated?!",
+          time: "⏰ Shelly Sassy · How Much Did You Sleep?!",
+          looks: "🪞 Shelly Sassy · That's YOUR Life!",
+          nonsense: "🤯 Shelly Sassy · Why So Complicated?!"
+        }[category] || "🤯 Shelly Sassy · Why So Complicated?!";
+
+        return {
+          replyEn: "Why on earth is this so complicated, huh?! I thought you were just asking 1 plus 1! This is YOUR life, not mine — how much did you even sleep last night?!",
+          meaningVi: "Trời ơi, làm gì mà rắc rối quá trời vậy hả?! Tưởng bạn chỉ hỏi 1 cộng 1 thôi chứ! Đời của BẠN chứ đâu phải đời của tui — tối qua ngủ được mấy tiếng mà hỏi kỳ cục vậy?!",
+          mood: "grumpy",
+          blush: false,
+          contextLabel: w3Context,
+          wrapQuotes: true,
+          audioUrl: SASSY_AUDIO_MAP.wildcard3,
+          followUpEn: "Go drink some water and get a nap — your brain clearly needs a reboot!",
+          followUpVi: "Đi uống miếng nước rồi chợp mắt xíu đi nha — não bạn cần khởi động lại rồi đó!",
+          suggestedReplies: ["Haha I stayed up too late!", "Okay I'm awake now!"],
+          vocab: [
+            { word: "so complicated", meaning_vi: "rắc rối, phức tạp quá trời luôn" },
+            { word: "needs a reboot", meaning_vi: "cần khởi động lại (cà khịa não đơ)" }
           ]
         };
       }
