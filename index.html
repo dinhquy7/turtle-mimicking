@@ -723,6 +723,11 @@
             required: ["word", "meaning_vi"]
           },
           description: "1 to 3 standout American English words or expressions from the response."
+        },
+        sassy_clip: {
+          type: "string",
+          enum: ["none", "weather", "nonsense", "time"],
+          description: "Set 'weather' if user asks about weather/temperature; 'time' if user asks about time/date/day/month/year; 'nonsense' if user asks a silly/absurd/pointless question, uses a language other than English or Vietnamese, or types nonsense; otherwise 'none'."
         }
       },
       required: [
@@ -735,7 +740,8 @@
         "follow_up_en",
         "follow_up_vi",
         "suggested_replies",
-        "vocab"
+        "vocab",
+        "sassy_clip"
       ]
     };
 
@@ -1072,8 +1078,14 @@ Rules:
       isThinking: false,
       isSpeaking: false,
       speechUnlocked: false,
-      weatherAudioUnlocked: false,
+      sassyAudioUnlocked: false,
       isPlayingCustomAudio: false,
+      micSessionStarted: false,
+      micGotResult: false,
+      micHandledError: false,
+      idleTimer: null,
+      idleRoastedThisStretch: false,
+      hasUserInteracted: false,
       speechRate: 1.0, // 0.5 | 0.75 | 1.0
       activeSpeechRate: 1.0,
       isListening: false,
@@ -1129,10 +1141,15 @@ Rules:
     }
 
     let audioCtx = null;
-    const WEATHER_AUDIO_URL = "sassy-weather.mp3";
-    const weatherAudio = new Audio(WEATHER_AUDIO_URL);
-    weatherAudio.preload = "auto";
-    weatherAudio.playsInline = true;
+    const SASSY_AUDIO_MAP = {
+      weather: "sassy-weather.mp3",
+      nonsense: "sassy-nonsense.mp3",
+      time: "sassy-time.mp3"
+    };
+    const sassyAudio = new Audio(SASSY_AUDIO_MAP.weather);
+    sassyAudio.preload = "auto";
+    sassyAudio.playsInline = true;
+    let currentLoadedAudioSrc = SASSY_AUDIO_MAP.weather;
 
     const DEMO_SASSY_REPLIES = [
       {
@@ -1395,14 +1412,41 @@ Rules:
       els.modeAss.setAttribute("aria-selected", String(mode === "ass"));
 
       if (mode === "ass") {
-        els.textInput.placeholder = "Bother Shelly Sassy if you dare... (ask the weather!)";
+        els.textInput.placeholder = "Bother Shelly Sassy if you dare... (weather / time / nonsense!)";
         els.contextBadge.className = "inline-block w-1.5 h-1.5 rounded-full bg-rose-400";
         applyExpression("grumpy", false);
+        resetAssIdleTimer();
       } else {
         els.textInput.placeholder = "Ask Shelly anything or answer her What-If...";
         els.contextBadge.className = "inline-block w-1.5 h-1.5 rounded-full bg-cyan-300";
         if (state.mood === "grumpy") applyExpression("happy", false);
+        clearAssIdleTimer();
       }
+    }
+
+    function clearAssIdleTimer() {
+      if (state.idleTimer) {
+        clearTimeout(state.idleTimer);
+        state.idleTimer = null;
+      }
+    }
+
+    function resetAssIdleTimer() {
+      clearAssIdleTimer();
+      state.idleRoastedThisStretch = false;
+      if (state.mode !== "ass" || !state.hasUserInteracted) return;
+      state.idleTimer = setTimeout(() => {
+        if (
+          state.mode === "ass" &&
+          !state.isSpeaking &&
+          !state.isThinking &&
+          !state.isListening &&
+          !state.idleRoastedThisStretch
+        ) {
+          state.idleRoastedThisStretch = true;
+          triggerSassyClip("nonsense", "idle");
+        }
+      }, 35000);
     }
 
     function setStatus(text, dotClass = "bg-emerald-400") {
@@ -1439,6 +1483,7 @@ Rules:
     // Audio Unlock & iOS Silent Mode Check
     // =========================================================================
     function unlockIOSAudio(options = {}) {
+      state.hasUserInteracted = true;
       try {
         const AudioContextClass = window.AudioContext || window.webkitAudioContext;
         if (AudioContextClass) {
@@ -1454,30 +1499,30 @@ Rules:
         }
       } catch (_) {}
 
-      // Safely unlock HTMLAudioElement (for custom weather MP3) on first user gesture for iOS
-      if (!options.skipAudioUnlock && !state.weatherAudioUnlocked && !state.isPlayingCustomAudio) {
+      // Safely unlock shared HTMLAudioElement (for all 3 sassy MP3 clips) on first user gesture for iOS
+      if (!options.skipAudioUnlock && !state.sassyAudioUnlocked && !state.isPlayingCustomAudio) {
         try {
-          weatherAudio.muted = true;
-          const p = weatherAudio.play();
+          sassyAudio.muted = true;
+          const p = sassyAudio.play();
           if (p && typeof p.then === "function") {
             p.then(() => {
               if (!state.isPlayingCustomAudio) {
-                weatherAudio.pause();
-                weatherAudio.currentTime = 0;
-                weatherAudio.muted = false;
+                sassyAudio.pause();
+                sassyAudio.currentTime = 0;
+                sassyAudio.muted = false;
               }
-              state.weatherAudioUnlocked = true;
+              state.sassyAudioUnlocked = true;
             }).catch(() => {
-              weatherAudio.muted = false;
+              sassyAudio.muted = false;
             });
           } else {
-            weatherAudio.pause();
-            weatherAudio.currentTime = 0;
-            weatherAudio.muted = false;
-            state.weatherAudioUnlocked = true;
+            sassyAudio.pause();
+            sassyAudio.currentTime = 0;
+            sassyAudio.muted = false;
+            state.sassyAudioUnlocked = true;
           }
         } catch (_) {
-          weatherAudio.muted = false;
+          sassyAudio.muted = false;
         }
       }
 
@@ -1676,44 +1721,51 @@ Rules:
     function stopCustomAudio() {
       state.isPlayingCustomAudio = false;
       try {
-        weatherAudio.onplay = null;
-        weatherAudio.onended = null;
-        weatherAudio.onerror = null;
-        weatherAudio.pause();
-        weatherAudio.currentTime = 0;
-        weatherAudio.muted = false;
+        sassyAudio.onplay = null;
+        sassyAudio.onended = null;
+        sassyAudio.onerror = null;
+        sassyAudio.pause();
+        sassyAudio.currentTime = 0;
+        sassyAudio.muted = false;
       } catch (_) {}
     }
 
-    function playWeatherSassyAudio(speed = null) {
+    function playSassyAudio(audioUrl, speed = null) {
+      const targetUrl = audioUrl || SASSY_AUDIO_MAP.weather;
       const rateToUse = speed || state.speechRate || 1.0;
       cancelCurrentSpeech();
       state.isPlayingCustomAudio = true;
       state.activeSpeechRate = rateToUse;
 
       try {
-        weatherAudio.muted = false;
-        weatherAudio.volume = 1.0;
-        weatherAudio.currentTime = 0;
-        weatherAudio.playbackRate = rateToUse;
+        if (currentLoadedAudioSrc !== targetUrl) {
+          sassyAudio.src = targetUrl;
+          currentLoadedAudioSrc = targetUrl;
+          sassyAudio.load();
+        }
+        sassyAudio.muted = false;
+        sassyAudio.volume = 1.0;
+        sassyAudio.currentTime = 0;
+        sassyAudio.playbackRate = rateToUse;
       } catch (_) {}
 
       const rateTag = rateToUse === 1 ? "1x" : `${rateToUse}x`;
       setStatus(`😤 Sassy Voice (${rateTag})...`, "bg-rose-400");
 
-      weatherAudio.onplay = () => {
+      sassyAudio.onplay = () => {
         state.isSpeaking = true;
         state.isPauseBetweenClauses = false;
-        state.weatherAudioUnlocked = true;
+        state.sassyAudioUnlocked = true;
         hideSilentModeBanner();
       };
-      weatherAudio.onended = () => {
+      sassyAudio.onended = () => {
         state.isPlayingCustomAudio = false;
         state.isSpeaking = false;
         state.mouthOpenAmount = 0;
         setStatus("Ready (en-US)", "bg-emerald-400");
+        if (state.mode === "ass") resetAssIdleTimer();
       };
-      weatherAudio.onerror = () => {
+      sassyAudio.onerror = () => {
         state.isPlayingCustomAudio = false;
         state.isSpeaking = false;
         state.mouthOpenAmount = 0;
@@ -1721,7 +1773,7 @@ Rules:
       };
 
       try {
-        const playPromise = weatherAudio.play();
+        const playPromise = sassyAudio.play();
         state.isSpeaking = true;
         if (playPromise && typeof playPromise.catch === "function") {
           playPromise.catch(() => {
@@ -1877,7 +1929,7 @@ Rules:
       if (!rec) return;
       const rateToUse = speed || state.speechRate || 1.0;
       if (rec.audioUrl) {
-        playWeatherSassyAudio(rateToUse);
+        playSassyAudio(rec.audioUrl, rateToUse);
         return;
       }
       if (!rec.replyEn) return;
@@ -2202,40 +2254,186 @@ Rules:
         followUpEn: parsed.follow_up_en || "",
         followUpVi: parsed.follow_up_vi || "",
         suggestedReplies: Array.isArray(parsed.suggested_replies) ? parsed.suggested_replies : [],
-        vocab: Array.isArray(parsed.vocab) ? parsed.vocab : []
+        vocab: Array.isArray(parsed.vocab) ? parsed.vocab : [],
+        sassyClip: ["none", "weather", "nonsense", "time"].includes(parsed.sassy_clip) ? parsed.sassy_clip : "none"
       };
     }
 
     // =========================================================================
-    // Weather Intent Detector (triggers custom sassy-weather.mp3 voice!)
+    // 3-File Shelly Sassy Audio Trigger Engine
+    // File 1: sassy-weather.mp3 (Weather / Temperature)
+    // File 2: sassy-nonsense.mp3 (Silly Qs / Idle / Silent Mic / Non-EN-VI / Gibberish)
+    // File 3: sassy-time.mp3 (Time / Date / Day / Month / Year)
     // =========================================================================
     function isWeatherQuery(rawText) {
       const text = String(rawText || "").toLowerCase().trim();
       if (!text) return false;
-      const enWeatherRe = /\b(weather|forecast|temperature|temp|raining|rainy|rain|sunny|cloudy|storm|stormy|snow|snowing|humid|humidity|windy|degrees|umbrella|hot outside|cold outside|warm outside|chilly outside|climate)\b/i;
-      const viWeatherRe = /(thời tiết|thoi tiet|trời hôm nay|troi hom nay|trời nay|troi nay|hôm nay trời|hom nay troi|ngoài trời|ngoai troi|có mưa|co mua|trời mưa|troi mua|trời nắng|troi nang|nắng không|nang khong|mưa không|mua khong|nhiệt độ|nhiet do|dự báo|du bao|áp thấp|ap thap|lạnh không|lanh khong|nóng không|nong khong|đem dù|mang dù|áo mưa|ao mua)/i;
+      const enWeatherRe = /\b(weather|forecast|temperature|temp|raining|rainy|rain|sunny|cloudy|storm|stormy|snow|snowing|humid|humidity|windy|degrees|celsius|fahrenheit|umbrella|hot outside|cold outside|warm outside|chilly outside|climate)\b/i;
+      const viWeatherRe = /(thời tiết|thoi tiet|trời hôm nay|troi hom nay|trời nay|troi nay|hôm nay trời|hom nay troi|ngoài trời|ngoai troi|có mưa|co mua|trời mưa|troi mua|trời nắng|troi nang|nắng không|nang khong|mưa không|mua khong|nhiệt độ|nhiet do|bao nhiêu độ|bao nhieu do|dự báo|du bao|áp thấp|ap thap|bão|lạnh không|lanh khong|nóng không|nong khong|đem dù|mang dù|áo mưa|ao mua)/i;
       return enWeatherRe.test(text) || viWeatherRe.test(text);
     }
 
-    function triggerWeatherSassyVoice() {
-      state.turnCount++;
-      renderResponseCard({
-        replyEn: "Why are you asking ME about the weather?! Go outside and look for yourself!",
-        meaningVi: "Mắc mớ gì hỏi tui thời tiết?! Tự bước ra ngoài ngó giùm cái đi nha, lười quá trời rồi á!",
+    function isTimeDateQuery(rawText) {
+      const text = String(rawText || "").toLowerCase().trim();
+      if (!text) return false;
+      const enTimeRe = /\b(what time|tell me the time|current time|time is it|what's the time|whats the time|what day|which day|day of the week|what date|today's date|todays date|what month|what year|this year|clock|calendar|how late is it|am or pm)\b/i;
+      const viTimeRe = /(mấy giờ|may gio|bây giờ là mấy|bay gio la may|giờ rồi|gio roi|ngày mấy|ngay may|hôm nay ngày|hom nay ngay|nay ngày|nay ngay|hôm nay là ngày|hom nay la ngay|thứ mấy|thu may|hôm nay thứ|hom nay thu|nay thứ|nay thu|tháng mấy|thang may|năm mấy|nam may|năm nào|nam nao|ngày tháng|ngay thang|thời gian|thoi gian|xem giờ|xem gio|lịch hôm nay|lich hom nay)/i;
+      return enTimeRe.test(text) || viTimeRe.test(text);
+    }
+
+    function isForeignLanguage(rawText) {
+      const text = String(rawText || "").trim();
+      if (!text) return false;
+      // Non-Latin scripts: CJK, Kana, Hangul, Cyrillic, Arabic, Thai, Devanagari, Greek, Hebrew, Lao, Khmer
+      const nonLatinRe = /[\u0370-\u03FF\u0400-\u052F\u0590-\u06FF\u0900-\u097F\u0E00-\u0EFF\u1780-\u17FF\u3040-\u30FF\u3400-\u4DBF\u4E00-\u9FFF\uAC00-\uD7AF]/;
+      if (nonLatinRe.test(text)) return true;
+      // Common foreign-language greetings/phrases (French, Spanish, German, Japanese/Korean/Chinese/Thai romanized, Russian, Italian)
+      const foreignPhraseRe = /\b(bonjour|bonsoir|merci beaucoup|comment ça va|s'il vous plaît|je t'aime|hola|gracias|buenos días|buenas noches|como estas|cómo estás|por favor|guten tag|guten morgen|danke schön|danke|wie geht|ich liebe dich|konnichiwa|arigato|arigatou|ohayo|ohayou|sayonara|sumimasen|annyeong|annyeonghaseyo|kamsahamnida|gamsahamnida|saranghae|oppa|sawadee|sawasdee|khob khun|ni hao|nihao|xie xie|xiexie|wo ai ni|privet|spasibo|ciao bella|buongiorno)\b/i;
+      return foreignPhraseRe.test(text);
+    }
+
+    function isGibberishOrNonsense(rawText) {
+      const text = String(rawText || "").trim();
+      if (!text) return true;
+      const lower = text.toLowerCase();
+      // Only digits, punctuation, symbols, or emojis (no letters at all)
+      if (!/[a-zA-Z\u00C0-\u024F\u1E00-\u1EFF]/.test(text)) return true;
+      // Single random letter (except valid short "i" or "a" if someone somehow typed it — still nonsense alone!)
+      if (text.length <= 1) return true;
+      // Repeated character spam like "aaaaaa", "zzzz", "????", "hhhhhh"
+      if (/(.)\1{3,}/i.test(lower)) return true;
+      // Keyboard mashing sequences
+      if (/(asdf|qwer|zxcv|hjkl|uiop|fghj|dfgh|erty|xcvb|cvbn|jklm|qazw|wsxe)/i.test(lower)) return true;
+      // Explicit "nothing / forget it / blah / gibberish" fillers
+      const fillerRe = /^(blah+|bla+|hm+|uh+|um+|erm+|eh+|meh+|idk|nothing|never mind|nevermind|forget it|test|testing|abc|xyz|lalala|hahaha+|hehehe+|keke+|quên rồi|quen roi|quên mất tiêu|quen mat tieu|không có gì|khong co gi|hông có gì|hong co gi|k có gì|bấm nhầm|bam nham|nhấn lộn|nhan lon|nói chơi thôi|noi choi thoi|tào lao|tao lao)\W*$/i;
+      if (fillerRe.test(lower)) return true;
+      // Long consonant-only mash (5+ English letters without any vowel a/e/i/o/u/y)
+      const tokens = lower.split(/\s+/).filter(Boolean);
+      if (tokens.length <= 2 && tokens.every((tok) => {
+        const letters = tok.replace(/[^a-z]/g, "");
+        return letters.length >= 5 && !/[aeiouy]/.test(letters);
+      })) return true;
+      return false;
+    }
+
+    function isSillyQuestion(rawText) {
+      const text = String(rawText || "").toLowerCase().trim();
+      if (!text) return false;
+      const sillyRe = /(\b1\s*\+\s*1\b|1 cộng 1|1 cong 1|2 cộng 2|why is water wet|nước có ướt không|nuoc co uot khong|can turtles fly|rùa biết bay không|rua biet bay khong|rùa có cánh không|are you stupid|are you dumb|am i stupid|am i dumb|do you poop|do you fart|who am i|tôi là ai|toi la ai|tui là ai|what is my name|tên tôi là gì|mày bị khùng|bị khùng hả|skibidi|sigma|rizz|quên tính hỏi gì|tính hỏi gì quên rồi|what was i gonna say|i forgot what i was going to say)/i;
+      return sillyRe.test(text);
+    }
+
+    function formatLiveNowStrings() {
+      const now = new Date();
+      const timeEn = now.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+      const dateEn = now.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" });
+      const dateVi = now.toLocaleDateString("vi-VN", { weekday: "long", day: "2-digit", month: "2-digit", year: "numeric" });
+      return { timeEn, dateEn, dateVi };
+    }
+
+    function buildSassyClipCard(clipKey, reason = "") {
+      if (clipKey === "weather") {
+        return {
+          replyEn: "Why are you asking ME about the weather, huh?! How come you don't go outside and look for yourself?!",
+          meaningVi: "Mắc mớ gì hỏi tui thời tiết nhiệt độ hoài vậy hả?! Sao hông tự bước ra ngoài ngó giùm cái đi nha, lười quá trời quá đất rồi á!",
+          mood: "grumpy",
+          blush: false,
+          contextLabel: "⛈️ Shelly Sassy · Weather Roast",
+          wrapQuotes: true,
+          audioUrl: SASSY_AUDIO_MAP.weather,
+          followUpEn: "Seriously, is your window broken or are your legs just on vacation today?",
+          followUpVi: "Hỏi thiệt nha, cửa sổ hư hay bữa nay hai cái chân xin nghỉ phép rồi?",
+          suggestedReplies: ["Okay okay, I'll look outside!", "What time is it then?"],
+          vocab: [
+            { word: "how come", meaning_vi: "tại sao lại (kiểu hỏi gắt, xéo xắt)" },
+            { word: "for yourself", meaning_vi: "tự mình coi lấy đi nha" }
+          ]
+        };
+      }
+
+      if (clipKey === "time") {
+        const { timeEn, dateEn, dateVi } = formatLiveNowStrings();
+        return {
+          replyEn: `What do you want?! I'm right in front of you — use your eyes! It's ${timeEn}, ${dateEn}! Every time you ask me this, you make me want to unplug myself. I'm going to sleep now!`,
+          meaningVi: `Muốn cái gì nữa hả?! Đồng hồ nằm chình ình ngay trước mặt mà hông biết tự mở mắt ra coi hả?! Bây giờ là ${timeEn}, ${dateVi} đó! Mỗi lần bạn hỏi mấy câu này là tui muốn rút điện đi ngủ luôn cho khỏe!`,
+          mood: "grumpy",
+          blush: false,
+          contextLabel: "⏰ Shelly Sassy · Use Your Eyes!",
+          wrapQuotes: true,
+          audioUrl: SASSY_AUDIO_MAP.time,
+          followUpEn: "The clock is literally at the top of your screen! Anything else before I unplug myself?",
+          followUpVi: "Cái đồng hồ nằm ngay góc trên màn hình kìa trời! Còn muốn hành tui gì nữa hông trước khi tui rút điện đi ngủ?",
+          suggestedReplies: ["Haha okay go sleep Shelly!", "What's the weather today?"],
+          vocab: [
+            { word: "in front of you", meaning_vi: "ngay chình ình trước mặt bạn đó" },
+            { word: "unplug myself", meaning_vi: "tự rút điện / ngắt kết nối cho đỡ mệt" }
+          ]
+        };
+      }
+
+      // File 2: sassy-nonsense.mp3 (tailored captions per reason!)
+      const nonsenseVariants = {
+        "silent-mic": {
+          label: "🎤 Shelly Sassy · Mic On For Nothing?!",
+          en: "What?! I said WHAT?! You turned on the mic and called me for NOTHING?! One terabyte storage, one megabyte brain — I'm calling the police, someone stole your brain cell!",
+          vi: "Cái gì?! Bật mic kêu tui lên rồi im ru hông nói tiếng nào luôn hả?! Điện thoại 1 terabyte mà não có 1 megabyte vậy trời — để tui báo công an, chắc ai chôm mất tế bào não của bạn rồi!"
+        },
+        "idle": {
+          label: "💤 Shelly Sassy · Silent Too Long!",
+          en: "Hello?! You woke me up and then just stared at the screen in silence?! One terabyte phone, one megabyte brain — you always forget everything! Calling the police right now!",
+          vi: "Alô?! Kêu tui dậy rồi ngồi im re nhìn màn hình làm gì vậy trời?! Điện thoại bộ nhớ 1 terabyte mà não 1 megabyte, lúc nào cũng quên trước quên sau! Báo công an liền bây giờ nha!"
+        },
+        "foreign-lang": {
+          label: "🌍 Shelly Sassy · English or Vietnamese Only!",
+          en: "What?! What language is THAT?! Do I look like Google Translate?! Speak English or Vietnamese — one terabyte storage, one megabyte brain, I'm calling the police!",
+          vi: "Cái gì vậy trời?! Nói thứ tiếng gì ngoài hành tinh vậy?! Tui chỉ nói tiếng Anh với tiếng Việt thôi nha — bộ nhớ 1 terabyte mà não 1 megabyte, để tui gọi công an bắt bạn liền!"
+        },
+        "gibberish": {
+          label: "🤪 Shelly Sassy · Gibberish Alert!",
+          en: "What?! Are you smashing your keyboard for NOTHING?! You've got 1 terabyte of storage, but your brain only has 1 megabyte! Calling the police — someone stole your brain cell!",
+          vi: "Cái gì vậy hả?! Gõ lung tung vô nghĩa kêu tui lên chơi cho vui hả?! Bộ nhớ 1 terabyte mà não có 1 megabyte vậy trời! Để tui báo công an, chắc ai chôm mất tế bào não của bạn rồi!"
+        },
+        "silly": {
+          label: "🙄 Shelly Sassy · 1MB Brain Question!",
+          en: "Oh my goodness, you called me just to ask THAT dumb question?! One terabyte storage, one megabyte brain — tomorrow you'll say even more nonsense! I'm calling the police!",
+          vi: "Trời đất ơi, kêu tui lên chỉ để hỏi cái câu ngớ ngẩn hết sức này luôn hả?! Bộ nhớ 1 terabyte mà não có 1 megabyte — mai mốt còn hỏi thêm mấy câu trời ơi nữa chứ gì! Báo công an liền!"
+        }
+      };
+
+      const v = nonsenseVariants[reason] || nonsenseVariants.silly;
+      return {
+        replyEn: v.en,
+        meaningVi: v.vi,
         mood: "grumpy",
         blush: false,
-        contextLabel: "⛈️ Shelly Sassy · Weather Roast",
+        contextLabel: v.label,
         wrapQuotes: true,
-        audioUrl: WEATHER_AUDIO_URL,
-        followUpEn: "Got another brilliant question, or are you finally gonna look out the window?",
-        followUpVi: "Còn câu hỏi 'thông minh' nào nữa hông, hay chịu ngó ra cửa sổ rồi?",
-        suggestedReplies: ["Okay okay, chill Shelly!", "Why are you so salty today?"],
+        audioUrl: SASSY_AUDIO_MAP.nonsense,
+        followUpEn: "Speak real English or Vietnamese like a normal human — or let me go back to sleep!",
+        followUpVi: "Nói tiếng Anh hay tiếng Việt đàng hoàng giùm cái nha — hông thì để tui ngủ tiếp!",
+        suggestedReplies: ["Haha my bad, Shelly!", "Okay, what time is it?"],
         vocab: [
-          { word: "go outside", meaning_vi: "tự bước ra ngoài xem đi nha" },
-          { word: "for yourself", meaning_vi: "tự mình kiểm chứng lấy" }
+          { word: "for nothing", meaning_vi: "chẳng vì chuyện gì cả, phí công ghê" },
+          { word: "brain cell", meaning_vi: "tế bào não (cà khịa kiểu Mỹ)" }
         ]
-      }, { speak: false });
-      playWeatherSassyAudio(state.speechRate);
+      };
+    }
+
+    function triggerSassyClip(clipKey, reason = "", customAiCard = null) {
+      state.turnCount++;
+      clearAssIdleTimer();
+      const baseCard = buildSassyClipCard(clipKey, reason);
+      const finalCard = customAiCard
+        ? {
+            ...customAiCard,
+            mood: "grumpy",
+            blush: false,
+            audioUrl: SASSY_AUDIO_MAP[clipKey] || SASSY_AUDIO_MAP.nonsense
+          }
+        : baseCard;
+
+      renderResponseCard(finalCard, { speak: false });
+      playSassyAudio(finalCard.audioUrl, state.speechRate);
     }
 
     // =========================================================================
@@ -2294,17 +2492,53 @@ Rules:
     }
 
     // =========================================================================
-    // Unified User Turn Handler (ASK / ASS - Shelly Sassy + Weather Audio)
+    // Unified User Turn Handler (ASK / ASS - Shelly Sassy + 3 Custom Audio Clips)
     // =========================================================================
     async function submitUserTurn(rawInput) {
       const text = String(rawInput || "").trim();
-      if (!text) return;
       toggleShellTray(false);
+      clearAssIdleTimer();
 
-      // Custom voice trigger whenever user asks about the weather!
+      if (!text) {
+        if (state.mode === "ass") {
+          unlockIOSAudio({ skipAudioUnlock: true });
+          triggerSassyClip("nonsense", "gibberish");
+        }
+        return;
+      }
+
+      // Priority 1 (File 1): Weather / temperature questions
       if (isWeatherQuery(text)) {
         unlockIOSAudio({ skipAudioUnlock: true });
-        triggerWeatherSassyVoice();
+        triggerSassyClip("weather", "weather");
+        return;
+      }
+
+      // Priority 2 (File 3): Time / date / day / month / year questions
+      if (isTimeDateQuery(text)) {
+        unlockIOSAudio({ skipAudioUnlock: true });
+        triggerSassyClip("time", "time");
+        return;
+      }
+
+      // Priority 3 (File 2): Foreign language (not English or Vietnamese)
+      if (isForeignLanguage(text)) {
+        unlockIOSAudio({ skipAudioUnlock: true });
+        triggerSassyClip("nonsense", "foreign-lang");
+        return;
+      }
+
+      // Priority 4 (File 2): Gibberish / keyboard mash / pointless input
+      if (isGibberishOrNonsense(text)) {
+        unlockIOSAudio({ skipAudioUnlock: true });
+        triggerSassyClip("nonsense", "gibberish");
+        return;
+      }
+
+      // Priority 5 (File 2): Classic silly/absurd questions
+      if (isSillyQuestion(text)) {
+        unlockIOSAudio({ skipAudioUnlock: true });
+        triggerSassyClip("nonsense", "silly");
         return;
       }
 
@@ -2318,6 +2552,7 @@ Rules:
         setThinkingState(false);
         const demo = buildDemoReplyForUser(text, state.mode);
         renderResponseCard(demo, { speak: true, includeFollowUp: true });
+        if (isAss) resetAssIdleTimer();
         return;
       }
 
@@ -2329,13 +2564,27 @@ Rules:
              - Answer the user's input in 1-2 short, snappy, exasperated, attitude-filled everyday American English sentences (e.g., sighing "Ugh, seriously?", complaining they woke you up, roasting them playfully like a grumpy sitcom character — keep it comedic and fun, no hate speech or slurs).
              - ALWAYS set mood to "grumpy" and blush to false.
              - Translate reply_en and follow_up_vi into punchy, grumpy, hilariously blunt Saigon Southern Vietnamese WITH FULL UTF-8 DIACRITICS (tiếng Việt có dấu đầy đủ, giọng cục súc khó chịu hài hước: "Trời đất ơi...", "Mắc mớ gì...", "Khổ quá trời...").
-             - Highlight 1-3 real sassy/colloquial American English expressions in vocab (with accented Vietnamese meanings) and throw a grumpy follow-up question in follow_up_en.`
+             - Highlight 1-3 real sassy/colloquial American English expressions in vocab (with accented Vietnamese meanings) and throw a grumpy follow-up question in follow_up_en.
+             - Set sassy_clip: "weather" if asking about weather/temperature; "time" if asking about time/date/day/month/year; "nonsense" if the question is silly/absurd/pointless/gibberish or in a language other than English or Vietnamese; otherwise "none".`
           : `ASK MODE: Chat naturally as Shelly the friendly American English turtle buddy.
-             Answer the user's message directly in 1-2 lively sentences, give natural accented Vietnamese translation, highlight 1-3 cool phrases in vocab, and ask a fun follow-up question or creative "What if...?" twist in follow_up_en.`;
+             Answer the user's message directly in 1-2 lively sentences, give natural accented Vietnamese translation, highlight 1-3 cool phrases in vocab, and ask a fun follow-up question or creative "What if...?" twist in follow_up_en.
+             Set sassy_clip: "weather" if asking about weather/temperature; "time" if asking about time/date/day/month/year; "nonsense" if clearly gibberish, absurdly silly, or a language other than English or Vietnamese; otherwise "none".`;
 
         const aiResult = await callGeminiStructured(text, directive);
         if (!aiResult) return; // superseded
         setThinkingState(false);
+
+        // If Gemini detects a weather/time/silly-nonsense question dynamically, fire the matching custom sassy audio clip!
+        if (aiResult.sassyClip && aiResult.sassyClip !== "none") {
+          triggerSassyClip(aiResult.sassyClip, "silly", {
+            ...aiResult,
+            contextLabel: aiResult.sassyClip === "weather"
+              ? "⛈️ Shelly Sassy · Weather Roast"
+              : (aiResult.sassyClip === "time" ? "⏰ Shelly Sassy · Check Your Clock!" : "🙄 Shelly Sassy · 1MB Brain Alert!"),
+            wrapQuotes: true
+          });
+          return;
+        }
 
         renderResponseCard({
           ...aiResult,
@@ -2344,21 +2593,33 @@ Rules:
           contextLabel: isAss ? "😤 ASS · Shelly Sassy" : "💬 ASK · Gemini Flash",
           wrapQuotes: true
         }, { speak: true, includeFollowUp: true });
+        if (isAss) resetAssIdleTimer();
       } catch (err) {
         setThinkingState(false);
         const demo = buildDemoReplyForUser(text, state.mode);
         demo.contextLabel = `⚠️ Fallback (${err.status || "offline"})`;
         demo.meaningVi = `${demo.meaningVi} (Lỗi Gemini: ${err.message})`;
         renderResponseCard(demo, { speak: true, includeFollowUp: false });
+        if (isAss) resetAssIdleTimer();
       }
     }
 
     function handleSendText() {
       const raw = els.textInput.value.trim();
-      if (!raw) return;
       els.textInput.value = "";
+      if (!raw) {
+        if (state.mode === "ass") {
+          unlockIOSAudio({ skipAudioUnlock: true });
+          triggerSassyClip("nonsense", "gibberish");
+        }
+        return;
+      }
       submitUserTurn(raw);
     }
+
+    els.textInput.addEventListener("input", () => {
+      if (state.mode === "ass") resetAssIdleTimer();
+    });
 
     els.textInput.addEventListener("keydown", (e) => {
       if (e.key === "Enter") {
@@ -2623,7 +2884,11 @@ Rules:
 
       recognition.onstart = () => {
         if (state.isSpeaking) cancelCurrentSpeech();
+        clearAssIdleTimer();
         state.isListening = true;
+        state.micSessionStarted = true;
+        state.micGotResult = false;
+        state.micHandledError = false;
         els.btnMic.classList.add("mic-pulse", "bg-rose-500", "text-white");
         els.btnMic.classList.remove("bg-amber-400", "text-slate-900");
         els.contextPill.textContent = `Listening (${state.mode.toUpperCase()} mode)...`;
@@ -2638,30 +2903,48 @@ Rules:
       recognition.onresult = (event) => {
         const transcript = event.results?.[0]?.[0]?.transcript?.trim() || "";
         state.isListening = false;
+        state.micGotResult = Boolean(transcript);
         els.btnMic.classList.remove("mic-pulse", "bg-rose-500", "text-white");
         els.btnMic.classList.add("bg-amber-400", "text-slate-900");
         if (transcript) {
           submitUserTurn(transcript);
         } else {
-          setStatus("Ready (en-US)", "bg-emerald-400");
+          // Mic returned empty transcript -> trigger File 2 (silent mic roast!)
+          state.micHandledError = true;
+          triggerSassyClip("nonsense", "silent-mic");
         }
       };
 
-      recognition.onerror = () => {
+      recognition.onerror = (event) => {
+        const errCode = event?.error || "";
         state.isListening = false;
+        state.micHandledError = true;
         els.btnMic.classList.remove("mic-pulse", "bg-rose-500", "text-white");
         els.btnMic.classList.add("bg-amber-400", "text-slate-900");
-        setStatus("Ready (en-US)", "bg-emerald-400");
-        els.speechBubbleText.textContent = `"Didn't catch that! Try typing or tapping my head."`;
-        els.speechMeaningSub.textContent = "Tớ chưa nghe rõ! Hãy gõ chữ hoặc chạm đầu tớ nhé.";
+        if (errCode === "not-allowed" || errCode === "service-not-allowed") {
+          setStatus("Mic permission needed", "bg-amber-400");
+          els.speechBubbleText.textContent = `"Please allow microphone access so I can hear you!"`;
+          els.speechMeaningSub.textContent = "Bạn hãy cấp quyền micro cho trình duyệt để tớ nghe bạn nói nhé.";
+          return;
+        }
+        // User turned on mic and said nothing (no-speech) or aborted silently -> trigger File 2!
+        triggerSassyClip("nonsense", "silent-mic");
       };
 
       recognition.onend = () => {
+        const wasStarted = state.micSessionStarted;
+        const gotResult = state.micGotResult;
+        const handledErr = state.micHandledError;
+        state.micSessionStarted = false;
         if (state.isListening) {
           state.isListening = false;
           els.btnMic.classList.remove("mic-pulse", "bg-rose-500", "text-white");
           els.btnMic.classList.add("bg-amber-400", "text-slate-900");
           setStatus("Ready (en-US)", "bg-emerald-400");
+        }
+        // Mic opened and closed without any spoken words -> trigger File 2!
+        if (wasStarted && !gotResult && !handledErr) {
+          triggerSassyClip("nonsense", "silent-mic");
         }
       };
     }
@@ -3178,6 +3461,10 @@ Rules:
       setVoiceGender("female", false);
       setMode("ask");
       renderResponseCard(state.lastRecord, { speak: false });
+      // Gently warm up browser cache for all 3 normalized sassy MP3 clips
+      Object.values(SASSY_AUDIO_MAP).forEach((url) => {
+        fetch(url).catch(() => {});
+      });
       requestAnimationFrame(animateLoop);
     });
   </script>
