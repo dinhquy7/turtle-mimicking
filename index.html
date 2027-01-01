@@ -1081,8 +1081,13 @@ Rules:
       sassyAudioUnlocked: false,
       isPlayingCustomAudio: false,
       micSessionStarted: false,
+      micWantListening: false,
+      micManualStop: false,
       micGotResult: false,
-      micHandledError: false,
+      micStartedAt: 0,
+      micSilenceTimer: null,
+      micCountdownInterval: null,
+      micRestartTimer: null,
       idleTimer: null,
       idleRoastedThisStretch: false,
       hasUserInteracted: false,
@@ -2871,80 +2876,108 @@ Rules:
     els.canvas.addEventListener("click", handleCanvasTap);
 
     // =========================================================================
-    // Speech Recognition (en-US Microphone Input for All 3 Modes)
+    // Speech Recognition (en-US Microphone Input with 10s Patience Window)
     // =========================================================================
+    const MIC_SILENCE_TIMEOUT_MS = 10000;
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     let recognition = null;
+
+    function clearMicTimers() {
+      if (state.micSilenceTimer) {
+        clearTimeout(state.micSilenceTimer);
+        state.micSilenceTimer = null;
+      }
+      if (state.micCountdownInterval) {
+        clearInterval(state.micCountdownInterval);
+        state.micCountdownInterval = null;
+      }
+      if (state.micRestartTimer) {
+        clearTimeout(state.micRestartTimer);
+        state.micRestartTimer = null;
+      }
+    }
+
+    function resetMicButtonUI() {
+      state.isListening = false;
+      els.btnMic.classList.remove("mic-pulse", "bg-rose-500", "text-white");
+      els.btnMic.classList.add("bg-amber-400", "text-slate-900");
+    }
+
+    function setMicActiveUI() {
+      state.isListening = true;
+      els.btnMic.classList.add("mic-pulse", "bg-rose-500", "text-white");
+      els.btnMic.classList.remove("bg-amber-400", "text-slate-900");
+      els.contextPill.textContent = `Listening (${state.mode.toUpperCase()} mode)...`;
+      els.speechBubbleText.textContent = "I'm listening! Take your time and speak...";
+      els.speechMeaningSub.textContent = "Bé rùa đang lắng nghe bạn nói (chờ tối đa 10 giây)...";
+      els.fixCallout.classList.add("hidden");
+      els.vocabRow.classList.add("hidden");
+      els.followupBox.classList.add("hidden");
+      setStatus("Listening (10s)...", "bg-rose-400");
+    }
 
     if (SpeechRecognition) {
       recognition = new SpeechRecognition();
       recognition.lang = "en-US";
+      recognition.continuous = false;
       recognition.interimResults = false;
       recognition.maxAlternatives = 1;
 
       recognition.onstart = () => {
         if (state.isSpeaking) cancelCurrentSpeech();
         clearAssIdleTimer();
-        state.isListening = true;
         state.micSessionStarted = true;
-        state.micGotResult = false;
-        state.micHandledError = false;
-        els.btnMic.classList.add("mic-pulse", "bg-rose-500", "text-white");
-        els.btnMic.classList.remove("bg-amber-400", "text-slate-900");
-        els.contextPill.textContent = `Listening (${state.mode.toUpperCase()} mode)...`;
-        els.speechBubbleText.textContent = "I'm listening! Speak in English...";
-        els.speechMeaningSub.textContent = "Bé rùa đang nghiêng đầu lắng nghe bạn nói...";
-        els.fixCallout.classList.add("hidden");
-        els.vocabRow.classList.add("hidden");
-        els.followupBox.classList.add("hidden");
-        setStatus("Listening (en-US)", "bg-rose-400");
+        if (!state.isListening) setMicActiveUI();
       };
 
       recognition.onresult = (event) => {
         const transcript = event.results?.[0]?.[0]?.transcript?.trim() || "";
-        state.isListening = false;
-        state.micGotResult = Boolean(transcript);
-        els.btnMic.classList.remove("mic-pulse", "bg-rose-500", "text-white");
-        els.btnMic.classList.add("bg-amber-400", "text-slate-900");
         if (transcript) {
+          state.micWantListening = false;
+          state.micGotResult = true;
+          clearMicTimers();
+          resetMicButtonUI();
           submitUserTurn(transcript);
-        } else {
-          // Mic returned empty transcript -> trigger File 2 (silent mic roast!)
-          state.micHandledError = true;
-          triggerSassyClip("nonsense", "silent-mic");
         }
       };
 
       recognition.onerror = (event) => {
         const errCode = event?.error || "";
-        state.isListening = false;
-        state.micHandledError = true;
-        els.btnMic.classList.remove("mic-pulse", "bg-rose-500", "text-white");
-        els.btnMic.classList.add("bg-amber-400", "text-slate-900");
         if (errCode === "not-allowed" || errCode === "service-not-allowed") {
+          state.micWantListening = false;
+          state.micManualStop = true;
+          clearMicTimers();
+          resetMicButtonUI();
           setStatus("Mic permission needed", "bg-amber-400");
           els.speechBubbleText.textContent = `"Please allow microphone access so I can hear you!"`;
           els.speechMeaningSub.textContent = "Bạn hãy cấp quyền micro cho trình duyệt để tớ nghe bạn nói nhé.";
           return;
         }
-        // User turned on mic and said nothing (no-speech) or aborted silently -> trigger File 2!
-        triggerSassyClip("nonsense", "silent-mic");
+        // Ignore early no-speech / aborted errors while inside the 10-second listening window
+        // (micSilenceTimer handles firing File 2 only after a full 10s of silence!)
       };
 
       recognition.onend = () => {
-        const wasStarted = state.micSessionStarted;
-        const gotResult = state.micGotResult;
-        const handledErr = state.micHandledError;
         state.micSessionStarted = false;
-        if (state.isListening) {
-          state.isListening = false;
-          els.btnMic.classList.remove("mic-pulse", "bg-rose-500", "text-white");
-          els.btnMic.classList.add("bg-amber-400", "text-slate-900");
-          setStatus("Ready (en-US)", "bg-emerald-400");
+        if (state.micWantListening && !state.micGotResult && !state.micManualStop) {
+          const remaining = MIC_SILENCE_TIMEOUT_MS - (performance.now() - state.micStartedAt);
+          if (remaining > 700) {
+            // Keep listening seamlessly within the 10s window
+            state.micRestartTimer = setTimeout(() => {
+              if (!state.micWantListening || state.micGotResult || state.micManualStop) return;
+              try {
+                recognition.start();
+              } catch (_) {
+                // If OS declines silent restart, keep waiting until the 10s timer finishes
+              }
+            }, 150);
+          }
+          return;
         }
-        // Mic opened and closed without any spoken words -> trigger File 2!
-        if (wasStarted && !gotResult && !handledErr) {
-          triggerSassyClip("nonsense", "silent-mic");
+
+        if (state.isListening) {
+          resetMicButtonUI();
+          setStatus("Ready (en-US)", "bg-emerald-400");
         }
       };
     }
@@ -2958,13 +2991,56 @@ Rules:
         els.speechMeaningSub.textContent = "Trình duyệt chưa hỗ trợ micro, bạn hãy gõ vào ô bên dưới nhé.";
         return;
       }
-      if (state.isListening) {
+
+      if (state.isListening || state.micWantListening) {
+        // User intentionally tapped Mic to cancel -> stop cleanly without firing File 2
+        state.micWantListening = false;
+        state.micManualStop = true;
+        clearMicTimers();
+        resetMicButtonUI();
+        setStatus("Ready (en-US)", "bg-emerald-400");
         try { recognition.stop(); } catch (_) {}
-      } else {
-        try {
-          if (state.isSpeaking) cancelCurrentSpeech();
-          recognition.start();
-        } catch (_) {}
+        return;
+      }
+
+      // Start fresh 10-second listening window
+      clearMicTimers();
+      clearAssIdleTimer();
+      if (state.isSpeaking) cancelCurrentSpeech();
+
+      state.micWantListening = true;
+      state.micManualStop = false;
+      state.micGotResult = false;
+      state.micStartedAt = performance.now();
+      setMicActiveUI();
+
+      // Update live countdown in status pill every second
+      state.micCountdownInterval = setInterval(() => {
+        if (!state.micWantListening || state.micGotResult) {
+          clearMicTimers();
+          return;
+        }
+        const secLeft = Math.max(1, Math.ceil((MIC_SILENCE_TIMEOUT_MS - (performance.now() - state.micStartedAt)) / 1000));
+        setStatus(`Listening (${secLeft}s)...`, "bg-rose-400");
+      }, 500);
+
+      // Only trigger File 2 (sassy-nonsense.mp3) after a FULL 10 seconds with no speech!
+      state.micSilenceTimer = setTimeout(() => {
+        if (!state.micWantListening || state.micGotResult || state.micManualStop) return;
+        state.micWantListening = false;
+        clearMicTimers();
+        resetMicButtonUI();
+        try { recognition.stop(); } catch (_) {}
+        triggerSassyClip("nonsense", "silent-mic");
+      }, MIC_SILENCE_TIMEOUT_MS);
+
+      try {
+        recognition.start();
+      } catch (_) {
+        state.micWantListening = false;
+        clearMicTimers();
+        resetMicButtonUI();
+        setStatus("Ready (en-US)", "bg-emerald-400");
       }
     }
 
