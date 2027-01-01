@@ -504,40 +504,31 @@
         </div>
       </main>
 
-      <!-- Bottom Unified Interaction Bar: 3 Modes (Ask / Repeat / Fix) + Input + Send + Mic -->
+      <!-- Bottom Unified Interaction Bar: 2 Modes (ASK / ASS - Shelly Sassy) + Mic + Input + Send -->
       <footer class="shrink-0 flex flex-col gap-1.5">
-        <!-- 3-Mode Segmented Control -->
+        <!-- 2-Mode Segmented Control: ASK vs ASS (Shelly Sassy) -->
         <div class="flex items-center justify-center">
-          <div class="glass-pill rounded-full p-0.5 inline-flex items-center gap-0.5 shadow-md" role="tablist" aria-label="Interaction mode">
+          <div class="glass-pill rounded-full p-0.5 inline-flex items-center gap-1 shadow-md" role="tablist" aria-label="Interaction mode">
             <button
               id="mode-ask"
               type="button"
               role="tab"
               aria-selected="true"
               onclick="setMode('ask')"
-              class="px-3.5 py-1 rounded-full text-xs font-bold transition-all bg-white text-sky-900 shadow flex items-center gap-1"
+              class="px-5 py-1 rounded-full text-xs font-bold transition-all bg-white text-sky-900 shadow flex items-center gap-1.5"
             >
-              <span>💬</span><span>Ask</span>
+              <span>💬</span><span>ASK</span>
             </button>
             <button
-              id="mode-repeat"
+              id="mode-ass"
               type="button"
               role="tab"
               aria-selected="false"
-              onclick="setMode('repeat')"
-              class="px-3.5 py-1 rounded-full text-xs font-bold transition-all text-white/85 hover:text-white flex items-center gap-1"
+              onclick="setMode('ass')"
+              class="px-5 py-1 rounded-full text-xs font-bold transition-all text-white/85 hover:text-white flex items-center gap-1.5"
+              title="Shelly Sassy — Grumpy & Blunt Mode"
             >
-              <span>🔁</span><span>Repeat</span>
-            </button>
-            <button
-              id="mode-fix"
-              type="button"
-              role="tab"
-              aria-selected="false"
-              onclick="setMode('fix')"
-              class="px-3.5 py-1 rounded-full text-xs font-bold transition-all text-white/85 hover:text-white flex items-center gap-1"
-            >
-              <span>✨</span><span>Fix</span>
+              <span>😤</span><span>ASS</span>
             </button>
           </div>
         </div>
@@ -693,8 +684,8 @@
         },
         mood: {
           type: "string",
-          enum: ["happy", "wink", "surprised", "curious", "proud"],
-          description: "Facial expression for the baby turtle matching the tone."
+          enum: ["happy", "wink", "surprised", "curious", "proud", "grumpy"],
+          description: "Facial expression for the baby turtle matching the tone (always use 'grumpy' in ASS / Shelly Sassy mode)."
         },
         blush: {
           type: "boolean",
@@ -1071,7 +1062,7 @@ Rules:
     // Application State
     // =========================================================================
     const state = {
-      mode: "ask", // 'ask' | 'repeat' | 'fix'
+      mode: "ask", // 'ask' | 'ass' (Shelly Sassy)
       gender: "female",
       voices: [],
       apiKey: "",
@@ -1081,6 +1072,8 @@ Rules:
       isThinking: false,
       isSpeaking: false,
       speechUnlocked: false,
+      weatherAudioUnlocked: false,
+      isPlayingCustomAudio: false,
       speechRate: 1.0, // 0.5 | 0.75 | 1.0
       activeSpeechRate: 1.0,
       isListening: false,
@@ -1107,7 +1100,7 @@ Rules:
       translationRequestId: 0,
       aiRequestId: 0,
       recentNewWords: [],
-      demoIndex: { whatif: 0, roleplay: 0, quiz: 0, idiom: 0, word: 0 },
+      demoIndex: { whatif: 0, roleplay: 0, quiz: 0, idiom: 0, word: 0, ass: 0 },
 
       lastRecord: {
         replyEn: "Hey buddy! Ready for a fun US English chat? Ask me anything or tap my head for a wild What-If!",
@@ -1136,6 +1129,65 @@ Rules:
     }
 
     let audioCtx = null;
+    const WEATHER_AUDIO_URL = "sassy-weather.mp3";
+    const weatherAudio = new Audio(WEATHER_AUDIO_URL);
+    weatherAudio.preload = "auto";
+    weatherAudio.playsInline = true;
+
+    const DEMO_SASSY_REPLIES = [
+      {
+        reply_en: "Ugh, seriously? You interrupted my ocean nap just to ask me THAT? Figure it out yourself, genius.",
+        meaning_vi: "Trời đất ơi, thiệt luôn hả? Phá giấc ngủ trưa của tui chỉ để hỏi cái câu này thôi á? Tự suy nghĩ giùm cái đi ông nội!",
+        mood: "grumpy",
+        blush: false,
+        follow_up_en: "Got anything actually interesting to say, or are we done here?",
+        follow_up_vi: "Còn chuyện gì ra hồn hơn để nói hông, hay xong rồi thì để tui ngủ tiếp?",
+        suggested_replies: ["Chill out, Shelly!", "What's the weather today?"],
+        vocab: [
+          { word: "seriously?", meaning_vi: "thiệt luôn hả? nói giỡn chơi hả?" },
+          { word: "figure it out", meaning_vi: "tự tìm cách giải quyết đi nha" }
+        ]
+      },
+      {
+        reply_en: "Oh great, another brilliant question. Do I look like your free personal assistant? Give me a break!",
+        meaning_vi: "Ôi trời ơi, lại thêm một câu hỏi 'xuất sắc' nữa. Nhìn mặt tui giống trợ lý miễn phí của bạn lắm hả? Tha cho tui đi!",
+        mood: "grumpy",
+        blush: false,
+        follow_up_en: "Come on, ask me something worth my time — or ask about the weather and see what happens!",
+        follow_up_vi: "Nào, hỏi câu gì đáng thời gian của tui chút coi — hoặc thử hỏi thời tiết đi rồi biết tay tui!",
+        suggested_replies: ["How's the weather outside?", "Why are you so grumpy?"],
+        vocab: [
+          { word: "give me a break", meaning_vi: "tha cho tui đi, bớt giùm cái" },
+          { word: "worth my time", meaning_vi: "đáng để tui tốn thời gian" }
+        ]
+      },
+      {
+        reply_en: "Look, I'm a tiny turtle with zero patience today. Short answer: nope. Long answer: definitely nope!",
+        meaning_vi: "Nói thẳng luôn nè, nay tui là con rùa hết sạch kiên nhẫn rồi nha. Trả lời ngắn: không. Trả lời dài: chắc chắn là KHÔNG!",
+        mood: "grumpy",
+        blush: false,
+        follow_up_en: "Still wanna keep bugging me, huh?",
+        follow_up_vi: "Vẫn cố tình chọc tui hoài luôn hả?",
+        suggested_replies: ["Okay sorry Shelly!", "What's the weather like?"],
+        vocab: [
+          { word: "zero patience", meaning_vi: "hết sạch kiên nhẫn rồi" },
+          { word: "bugging me", meaning_vi: "làm phiền, chọc phá tui" }
+        ]
+      },
+      {
+        reply_en: "Wow, you really expect me to care about that? Whatever, knock yourself out — just don't drag me into it!",
+        meaning_vi: "Chà, tưởng tui quan tâm lắm hả? Kệ bạn luôn, muốn làm gì làm đi — đừng có lôi tui vô chung nha!",
+        mood: "grumpy",
+        blush: false,
+        follow_up_en: "Are you gonna actually do something, or just sit there chatting with a grumpy turtle?",
+        follow_up_vi: "Rồi có chịu đứng dậy làm gì hông, hay ngồi đó tám với con rùa cục súc hoài vậy?",
+        suggested_replies: ["You're funny when you're mad!", "Tell me the weather today!"],
+        vocab: [
+          { word: "knock yourself out", meaning_vi: "cứ tự nhiên làm tới đi (mỉa mai)" },
+          { word: "drag me into it", meaning_vi: "lôi tui vô chuyện đó" }
+        ]
+      }
+    ];
 
     const els = {
       statusDot: document.getElementById("status-dot"),
@@ -1169,8 +1221,7 @@ Rules:
       shellChipTray: document.getElementById("shell-chip-tray"),
       touchHintPill: document.getElementById("touch-hint-pill"),
       modeAsk: document.getElementById("mode-ask"),
-      modeRepeat: document.getElementById("mode-repeat"),
-      modeFix: document.getElementById("mode-fix"),
+      modeAss: document.getElementById("mode-ass"),
       textInput: document.getElementById("text-input"),
       btnSend: document.getElementById("btn-send"),
       btnMic: document.getElementById("btn-mic"),
@@ -1327,32 +1378,30 @@ Rules:
     }
 
     // =========================================================================
-    // Mode Management (Ask / Repeat / Fix)
+    // Mode Management: ASK (Friendly Buddy) vs ASS (Shelly Sassy / Grumpy)
     // =========================================================================
     function setMode(mode) {
-      if (!["ask", "repeat", "fix"].includes(mode)) return;
+      if (!["ask", "ass"].includes(mode)) return;
       state.mode = mode;
 
-      const activeClass = "px-3.5 py-1 rounded-full text-xs font-bold transition-all bg-white text-sky-900 shadow flex items-center gap-1";
-      const idleClass = "px-3.5 py-1 rounded-full text-xs font-bold transition-all text-white/85 hover:text-white flex items-center gap-1";
+      const activeAskClass = "px-5 py-1 rounded-full text-xs font-bold transition-all bg-white text-sky-900 shadow flex items-center gap-1.5";
+      const activeAssClass = "px-5 py-1 rounded-full text-xs font-bold transition-all bg-rose-500 text-white shadow flex items-center gap-1.5 ring-2 ring-rose-300/60";
+      const idleClass = "px-5 py-1 rounded-full text-xs font-bold transition-all text-white/85 hover:text-white flex items-center gap-1.5";
 
-      els.modeAsk.className = mode === "ask" ? activeClass : idleClass;
-      els.modeRepeat.className = mode === "repeat" ? activeClass : idleClass;
-      els.modeFix.className = mode === "fix" ? activeClass : idleClass;
+      els.modeAsk.className = mode === "ask" ? activeAskClass : idleClass;
+      els.modeAss.className = mode === "ass" ? activeAssClass : idleClass;
 
       els.modeAsk.setAttribute("aria-selected", String(mode === "ask"));
-      els.modeRepeat.setAttribute("aria-selected", String(mode === "repeat"));
-      els.modeFix.setAttribute("aria-selected", String(mode === "fix"));
+      els.modeAss.setAttribute("aria-selected", String(mode === "ass"));
 
-      if (mode === "ask") {
+      if (mode === "ass") {
+        els.textInput.placeholder = "Bother Shelly Sassy if you dare... (ask the weather!)";
+        els.contextBadge.className = "inline-block w-1.5 h-1.5 rounded-full bg-rose-400";
+        applyExpression("grumpy", false);
+      } else {
         els.textInput.placeholder = "Ask Shelly anything or answer her What-If...";
         els.contextBadge.className = "inline-block w-1.5 h-1.5 rounded-full bg-cyan-300";
-      } else if (mode === "repeat") {
-        els.textInput.placeholder = "Type or say anything to shadow verbatim...";
-        els.contextBadge.className = "inline-block w-1.5 h-1.5 rounded-full bg-amber-300";
-      } else {
-        els.textInput.placeholder = "Type an English sentence for a natural US fix...";
-        els.contextBadge.className = "inline-block w-1.5 h-1.5 rounded-full bg-emerald-300";
+        if (state.mood === "grumpy") applyExpression("happy", false);
       }
     }
 
@@ -1404,6 +1453,33 @@ Rules:
           osc.stop(audioCtx.currentTime + 0.02);
         }
       } catch (_) {}
+
+      // Safely unlock HTMLAudioElement (for custom weather MP3) on first user gesture for iOS
+      if (!options.skipAudioUnlock && !state.weatherAudioUnlocked && !state.isPlayingCustomAudio) {
+        try {
+          weatherAudio.muted = true;
+          const p = weatherAudio.play();
+          if (p && typeof p.then === "function") {
+            p.then(() => {
+              if (!state.isPlayingCustomAudio) {
+                weatherAudio.pause();
+                weatherAudio.currentTime = 0;
+                weatherAudio.muted = false;
+              }
+              state.weatherAudioUnlocked = true;
+            }).catch(() => {
+              weatherAudio.muted = false;
+            });
+          } else {
+            weatherAudio.pause();
+            weatherAudio.currentTime = 0;
+            weatherAudio.muted = false;
+            state.weatherAudioUnlocked = true;
+          }
+        } catch (_) {
+          weatherAudio.muted = false;
+        }
+      }
 
       // Safely unlock iOS WebKit SpeechSynthesis inside a real user gesture using an empty string ""
       // (never whitespace " " or high rate, which can wedge iOS AVSpeechSynthesizer).
@@ -1597,10 +1673,76 @@ Rules:
       return merged;
     }
 
+    function stopCustomAudio() {
+      state.isPlayingCustomAudio = false;
+      try {
+        weatherAudio.onplay = null;
+        weatherAudio.onended = null;
+        weatherAudio.onerror = null;
+        weatherAudio.pause();
+        weatherAudio.currentTime = 0;
+        weatherAudio.muted = false;
+      } catch (_) {}
+    }
+
+    function playWeatherSassyAudio(speed = null) {
+      const rateToUse = speed || state.speechRate || 1.0;
+      cancelCurrentSpeech();
+      state.isPlayingCustomAudio = true;
+      state.activeSpeechRate = rateToUse;
+
+      try {
+        weatherAudio.muted = false;
+        weatherAudio.volume = 1.0;
+        weatherAudio.currentTime = 0;
+        weatherAudio.playbackRate = rateToUse;
+      } catch (_) {}
+
+      const rateTag = rateToUse === 1 ? "1x" : `${rateToUse}x`;
+      setStatus(`😤 Sassy Voice (${rateTag})...`, "bg-rose-400");
+
+      weatherAudio.onplay = () => {
+        state.isSpeaking = true;
+        state.isPauseBetweenClauses = false;
+        state.weatherAudioUnlocked = true;
+        hideSilentModeBanner();
+      };
+      weatherAudio.onended = () => {
+        state.isPlayingCustomAudio = false;
+        state.isSpeaking = false;
+        state.mouthOpenAmount = 0;
+        setStatus("Ready (en-US)", "bg-emerald-400");
+      };
+      weatherAudio.onerror = () => {
+        state.isPlayingCustomAudio = false;
+        state.isSpeaking = false;
+        state.mouthOpenAmount = 0;
+        setStatus("Tap Replay for audio", "bg-amber-400");
+      };
+
+      try {
+        const playPromise = weatherAudio.play();
+        state.isSpeaking = true;
+        if (playPromise && typeof playPromise.catch === "function") {
+          playPromise.catch(() => {
+            state.isPlayingCustomAudio = false;
+            state.isSpeaking = false;
+            state.mouthOpenAmount = 0;
+            setStatus("Tap Replay to hear voice", "bg-amber-400");
+          });
+        }
+      } catch (_) {
+        state.isPlayingCustomAudio = false;
+        state.isSpeaking = false;
+        setStatus("Tap Replay to hear voice", "bg-amber-400");
+      }
+    }
+
     function cancelCurrentSpeech() {
       state.speechRunId++;
       for (const t of state.speechTimers) clearTimeout(t);
       state.speechTimers = [];
+      stopCustomAudio();
       state.isSpeaking = false;
       state.isPauseBetweenClauses = false;
       state.mouthOpenAmount = 0;
@@ -1729,11 +1871,16 @@ Rules:
     }
 
     function handleReplay(speed = null) {
-      unlockIOSAudio();
+      unlockIOSAudio({ skipAudioUnlock: Boolean(state.lastRecord?.audioUrl) });
       if (state.isListening || state.isThinking) return;
       const rec = state.lastRecord;
-      if (!rec || !rec.replyEn) return;
+      if (!rec) return;
       const rateToUse = speed || state.speechRate || 1.0;
+      if (rec.audioUrl) {
+        playWeatherSassyAudio(rateToUse);
+        return;
+      }
+      if (!rec.replyEn) return;
       const rateTag = rateToUse === 1 ? "1x" : `${rateToUse}x`;
       speakPacedEnglish(rec.replyEn, {
         speedMultiplier: rateToUse,
@@ -1791,7 +1938,8 @@ Rules:
         followUpEn: record.followUpEn || "",
         followUpVi: record.followUpVi || "",
         suggestedReplies: Array.isArray(record.suggestedReplies) ? record.suggestedReplies.slice(0, 2) : [],
-        vocab: Array.isArray(record.vocab) ? record.vocab.slice(0, 3) : []
+        vocab: Array.isArray(record.vocab) ? record.vocab.slice(0, 3) : [],
+        audioUrl: record.audioUrl || ""
       };
 
       state.lastRecord = merged;
@@ -1856,7 +2004,6 @@ Rules:
             chip.className = "px-2.5 py-1 rounded-full bg-indigo-50 hover:bg-indigo-100 active:scale-95 text-indigo-700 border border-indigo-200/80 text-[11.5px] font-semibold transition text-left";
             chip.textContent = `↳ ${cleanIdea}`;
             chip.onclick = () => {
-              setMode("ask");
               submitUserTurn(cleanIdea);
             };
             els.suggestedRepliesRow.appendChild(chip);
@@ -2046,8 +2193,10 @@ Rules:
       return {
         replyEn: parsed.reply_en || "Whoa, my ocean Wi-Fi blinked! Say that again?",
         meaningVi: parsed.meaning_vi || "Ồ, mạng đại dương của tớ hơi chập chờn! Bạn nói lại nhé?",
-        mood: ["happy", "wink", "surprised", "curious", "proud"].includes(parsed.mood) ? parsed.mood : "happy",
-        blush: Boolean(parsed.blush),
+        mood: ["happy", "wink", "surprised", "curious", "proud", "grumpy"].includes(parsed.mood)
+          ? parsed.mood
+          : (state.mode === "ass" ? "grumpy" : "happy"),
+        blush: state.mode === "ass" ? false : Boolean(parsed.blush),
         naturalFix: parsed.natural_fix || "",
         fixNoteVi: parsed.fix_note_vi || "",
         followUpEn: parsed.follow_up_en || "",
@@ -2058,44 +2207,58 @@ Rules:
     }
 
     // =========================================================================
+    // Weather Intent Detector (triggers custom sassy-weather.mp3 voice!)
+    // =========================================================================
+    function isWeatherQuery(rawText) {
+      const text = String(rawText || "").toLowerCase().trim();
+      if (!text) return false;
+      const enWeatherRe = /\b(weather|forecast|temperature|temp|raining|rainy|rain|sunny|cloudy|storm|stormy|snow|snowing|humid|humidity|windy|degrees|umbrella|hot outside|cold outside|warm outside|chilly outside|climate)\b/i;
+      const viWeatherRe = /(thời tiết|thoi tiet|trời hôm nay|troi hom nay|trời nay|troi nay|hôm nay trời|hom nay troi|ngoài trời|ngoai troi|có mưa|co mua|trời mưa|troi mua|trời nắng|troi nang|nắng không|nang khong|mưa không|mua khong|nhiệt độ|nhiet do|dự báo|du bao|áp thấp|ap thap|lạnh không|lanh khong|nóng không|nong khong|đem dù|mang dù|áo mưa|ao mua)/i;
+      return enWeatherRe.test(text) || viWeatherRe.test(text);
+    }
+
+    function triggerWeatherSassyVoice() {
+      state.turnCount++;
+      renderResponseCard({
+        replyEn: "Why are you asking ME about the weather?! Go outside and look for yourself!",
+        meaningVi: "Mắc mớ gì hỏi tui thời tiết?! Tự bước ra ngoài ngó giùm cái đi nha, lười quá trời rồi á!",
+        mood: "grumpy",
+        blush: false,
+        contextLabel: "⛈️ Shelly Sassy · Weather Roast",
+        wrapQuotes: true,
+        audioUrl: WEATHER_AUDIO_URL,
+        followUpEn: "Got another brilliant question, or are you finally gonna look out the window?",
+        followUpVi: "Còn câu hỏi 'thông minh' nào nữa hông, hay chịu ngó ra cửa sổ rồi?",
+        suggestedReplies: ["Okay okay, chill Shelly!", "Why are you so salty today?"],
+        vocab: [
+          { word: "go outside", meaning_vi: "tự bước ra ngoài xem đi nha" },
+          { word: "for yourself", meaning_vi: "tự mình kiểm chứng lấy" }
+        ]
+      }, { speak: false });
+      playWeatherSassyAudio(state.speechRate);
+    }
+
+    // =========================================================================
     // Smart Local Demo Fallback (when no Gemini API key is set)
     // =========================================================================
     function buildDemoReplyForUser(userText, mode) {
       const clean = userText.trim();
       const lower = clean.toLowerCase();
 
-      if (mode === "fix") {
-        // Simple local naturalness heuristic for Demo Mode
-        let natural = clean;
-        let note = "Bật Gemini Flash AI (nút Demo AI góc trên) để sửa tự nhiên sát ngữ cảnh hơn nhé!";
-        if (/^i very like/i.test(clean)) {
-          natural = clean.replace(/^i very like/i, "I really love");
-          note = "Người Mỹ dùng 'really love / really like' thay vì 'very like'.";
-        } else if (/^how are you\??$/i.test(clean)) {
-          natural = "Hey, how's it going?";
-          note = "'How's it going?' nghe thân mật và tự nhiên kiểu Mỹ hơn 'How are you?'.";
-        } else if (/^i want to buy/i.test(clean)) {
-          natural = clean.replace(/^i want to buy/i, "I'd love to grab");
-          note = "Dùng 'I'd love to grab...' nghe nhẹ nhàng, đời thường hơn 'I want to buy'.";
-        } else if (/^i am tired/i.test(clean)) {
-          natural = "I'm totally wiped out today.";
-          note = "'Wiped out' là cách nói cực tự nhiên của người Mỹ khi rất mệt.";
-        } else if (!/[.!?]$/.test(natural)) {
-          natural = `${natural.charAt(0).toUpperCase()}${natural.slice(1)}.`;
-        }
-
+      if (mode === "ass") {
+        const idx = state.demoIndex.ass % DEMO_SASSY_REPLIES.length;
+        state.demoIndex.ass++;
+        const pick = DEMO_SASSY_REPLIES[idx];
         return {
-          replyEn: "Nice try! You got your point across clearly. Here's a smoother everyday American way to say it!",
-          meaningVi: "Cố gắng tốt lắm! Bạn diễn đạt rõ ý rồi. Đây là cách nói đời thường kiểu Mỹ mượt hơn nè!",
-          mood: "proud",
-          blush: true,
-          contextLabel: "✨ Fix Mode (Demo)",
-          naturalFix: natural,
-          fixNoteVi: note,
-          followUpEn: "Wanna tap 'Shadow' and try saying it out loud?",
-          followUpVi: "Bạn muốn bấm 'Shadow' rồi đọc theo to lên không?",
-          suggestedReplies: ["Got it, give me another challenge!", "How do Americans say 'very busy'?"],
-          vocab: [{ word: "get your point across", meaning_vi: "truyền đạt rõ ý mình muốn nói" }]
+          replyEn: pick.reply_en,
+          meaningVi: pick.meaning_vi,
+          mood: "grumpy",
+          blush: false,
+          contextLabel: "😤 ASS · Shelly Sassy (Demo)",
+          followUpEn: pick.follow_up_en,
+          followUpVi: pick.follow_up_vi,
+          suggestedReplies: pick.suggested_replies,
+          vocab: pick.vocab
         };
       }
 
@@ -2109,7 +2272,7 @@ Rules:
           meaningVi: "Chào bạn nhé! Rất vui được trò chuyện cùng bạn hôm nay!",
           mood: "happy",
           blush: true,
-          contextLabel: "💬 Ask · Demo Mode",
+          contextLabel: "💬 ASK · Demo Mode",
           followUpEn: nextWhatIf.follow_up_en,
           followUpVi: nextWhatIf.follow_up_vi,
           suggestedReplies: nextWhatIf.suggested_replies,
@@ -2122,7 +2285,7 @@ Rules:
         meaningVi: `Thích câu trả lời đó quá! "${clean}" nghe hay đấy—bạn đang vào nhịp nói tiếng Anh rất tốt! (Thêm Gemini Key ở góc trên để AI phản hồi sâu hơn nhé)`,
         mood: "wink",
         blush: true,
-        contextLabel: "💬 Ask · Demo Mode",
+        contextLabel: "💬 ASK · Demo Mode",
         followUpEn: nextWhatIf.reply_en,
         followUpVi: nextWhatIf.meaning_vi,
         suggestedReplies: nextWhatIf.suggested_replies,
@@ -2131,42 +2294,44 @@ Rules:
     }
 
     // =========================================================================
-    // Unified User Turn Handler (Ask / Repeat / Fix)
+    // Unified User Turn Handler (ASK / ASS - Shelly Sassy + Weather Audio)
     // =========================================================================
     async function submitUserTurn(rawInput) {
       const text = String(rawInput || "").trim();
       if (!text) return;
-      unlockIOSAudio();
       toggleShellTray(false);
 
-      // Mode 2: Repeat (exact original shadowing behavior)
-      if (state.mode === "repeat") {
-        handleRepeatMode(text);
+      // Custom voice trigger whenever user asks about the weather!
+      if (isWeatherQuery(text)) {
+        unlockIOSAudio({ skipAudioUnlock: true });
+        triggerWeatherSassyVoice();
         return;
       }
 
+      unlockIOSAudio();
       state.turnCount++;
-      const isFix = state.mode === "fix";
+      const isAss = state.mode === "ass";
 
       if (!state.apiKey) {
-        setThinkingState(true, isFix ? "Checking phrasing..." : "Thinking...");
+        setThinkingState(true, isAss ? "Rolling eyes..." : "Thinking...");
         await new Promise((r) => setTimeout(r, 420));
         setThinkingState(false);
         const demo = buildDemoReplyForUser(text, state.mode);
-        renderResponseCard(demo, { speak: true, includeFollowUp: !isFix });
+        renderResponseCard(demo, { speak: true, includeFollowUp: true });
         return;
       }
 
-      setThinkingState(true, isFix ? "Polishing English..." : "Shelly is thinking...");
+      setThinkingState(true, isAss ? "Shelly Sassy is annoyed..." : "Shelly is thinking...");
       try {
-        const directive = isFix
-          ? `FIX MODE: The user wants natural everyday American English feedback on: "${text}".
-             1) In reply_en, react warmly and briefly (1 short sentence).
-             2) Put the improved, natural everyday US English version in natural_fix.
-             3) Put a concise Vietnamese explanation in fix_note_vi.
-             4) In follow_up_en, ask a fun short question using that natural phrase or a mini hypothetical scenario so they practice it.`
-          : `ASK MODE: Chat naturally as Shelly the American English turtle buddy.
-             Answer the user's message directly in 1-2 lively sentences, give natural Vietnamese translation, highlight 1-3 cool phrases in vocab, and ask a fun follow-up question or creative "What if...?" twist in follow_up_en.`;
+        const directive = isAss
+          ? `ASS MODE (SHELLY SASSY — GRUMPY & BLUNT):
+             Switch persona completely! You are now "Shelly Sassy", a hilarious, super grumpy, impatient, sarcastic, eye-rolling, brutally blunt ("rất khó chịu, cục súc, xéo xắt") baby sea turtle!
+             - Answer the user's input in 1-2 short, snappy, exasperated, attitude-filled everyday American English sentences (e.g., sighing "Ugh, seriously?", complaining they woke you up, roasting them playfully like a grumpy sitcom character — keep it comedic and fun, no hate speech or slurs).
+             - ALWAYS set mood to "grumpy" and blush to false.
+             - Translate reply_en and follow_up_vi into punchy, grumpy, hilariously blunt Saigon Southern Vietnamese WITH FULL UTF-8 DIACRITICS (tiếng Việt có dấu đầy đủ, giọng cục súc khó chịu hài hước: "Trời đất ơi...", "Mắc mớ gì...", "Khổ quá trời...").
+             - Highlight 1-3 real sassy/colloquial American English expressions in vocab (with accented Vietnamese meanings) and throw a grumpy follow-up question in follow_up_en.`
+          : `ASK MODE: Chat naturally as Shelly the friendly American English turtle buddy.
+             Answer the user's message directly in 1-2 lively sentences, give natural accented Vietnamese translation, highlight 1-3 cool phrases in vocab, and ask a fun follow-up question or creative "What if...?" twist in follow_up_en.`;
 
         const aiResult = await callGeminiStructured(text, directive);
         if (!aiResult) return; // superseded
@@ -2174,9 +2339,11 @@ Rules:
 
         renderResponseCard({
           ...aiResult,
-          contextLabel: isFix ? "✨ Fix · Gemini Flash" : "💬 Ask · Gemini Flash",
+          mood: isAss ? "grumpy" : aiResult.mood,
+          blush: isAss ? false : aiResult.blush,
+          contextLabel: isAss ? "😤 ASS · Shelly Sassy" : "💬 ASK · Gemini Flash",
           wrapQuotes: true
-        }, { speak: true, includeFollowUp: !isFix });
+        }, { speak: true, includeFollowUp: true });
       } catch (err) {
         setThinkingState(false);
         const demo = buildDemoReplyForUser(text, state.mode);
@@ -2698,6 +2865,8 @@ Rules:
         ctx.fill();
       }
 
+      const isGrumpy = state.mood === "grumpy" && !state.isThinking;
+
       // Eyes
       const drawEye = (side) => {
         const ex = side * 14;
@@ -2733,9 +2902,9 @@ Rules:
           ctx.fill();
           ctx.stroke();
 
-          // Pupil shift when thinking (looks thoughtfully up-right)
-          const px = state.isThinking ? 2.2 : side * 1;
-          const py = state.isThinking ? -2.4 : 1;
+          // Pupil shift (grumpy glares slightly sideways, thinking looks up-right)
+          const px = state.isThinking ? 2.2 : (isGrumpy ? 2.6 : side * 1);
+          const py = state.isThinking ? -2.4 : (isGrumpy ? 1.5 : 1);
           ctx.fillStyle = "#450a0a";
           ctx.beginPath();
           ctx.ellipse(px, py, 5.4, 7.0, 0, 0, Math.PI * 2);
@@ -2745,14 +2914,40 @@ Rules:
           ctx.beginPath();
           ctx.arc(px - 1.8, py - 3.0, 2.3, 0, Math.PI * 2);
           ctx.fill();
+
+          // Heavy unimpressed half-eyelid when Shelly Sassy is grumpy
+          if (isGrumpy) {
+            ctx.save();
+            ctx.beginPath();
+            ctx.ellipse(0, 0, 9.2, 11.2, 0, 0, Math.PI * 2);
+            ctx.clip();
+            ctx.fillStyle = "#38bdf8";
+            ctx.fillRect(-10, -12, 20, 10.5);
+            ctx.strokeStyle = "#0f172a";
+            ctx.lineWidth = 2.3;
+            ctx.beginPath();
+            ctx.moveTo(-9, -2.2 + side * 1.4);
+            ctx.lineTo(9, -2.2 - side * 1.4);
+            ctx.stroke();
+            ctx.restore();
+          }
         }
 
         // Eyebrows
-        ctx.strokeStyle = "#0369a1";
-        ctx.lineWidth = 2.2;
+        ctx.strokeStyle = isGrumpy ? "#7f1d1d" : "#0369a1";
+        ctx.lineWidth = isGrumpy ? 2.8 : 2.2;
         ctx.lineCap = "round";
         ctx.beginPath();
-        if (state.mood === "surprised") {
+        if (isGrumpy) {
+          // Sharp angry V-shaped furrowed brows
+          if (side === -1) {
+            ctx.moveTo(-8, -13.5);
+            ctx.lineTo(7, -8.5);
+          } else {
+            ctx.moveTo(-7, -8.5);
+            ctx.lineTo(8, -13.5);
+          }
+        } else if (state.mood === "surprised") {
           ctx.arc(0, -11, 6, Math.PI * 1.15, Math.PI * 1.85);
         } else if (state.isThinking || state.mood === "curious") {
           if (side === 1) {
@@ -2800,6 +2995,10 @@ Rules:
           // Cute pondering "hmm" curve
           ctx.moveTo(-7, 15);
           ctx.quadraticCurveTo(0, 13.5, 7, 15.5);
+        } else if (isGrumpy) {
+          // Annoyed grumpy frown
+          ctx.moveTo(-10, 18);
+          ctx.quadraticCurveTo(0, 11.5, 10, 18);
         } else if (state.mood === "surprised") {
           ctx.arc(0, 15, 4.8, 0, Math.PI * 2);
         } else if (state.mood === "curious") {
@@ -2810,6 +3009,27 @@ Rules:
           ctx.quadraticCurveTo(0, 20, 10, 13);
         }
         ctx.stroke();
+      }
+
+      // Pulsing cartoon anger vein mark when in grumpy / Shelly Sassy mode
+      if (isGrumpy) {
+        ctx.save();
+        const pulse = 0.92 + 0.14 * Math.sin(timeSec * 8);
+        ctx.translate(23, -22);
+        ctx.scale(pulse, pulse);
+        ctx.strokeStyle = "#ef4444";
+        ctx.lineWidth = 2.4;
+        ctx.lineCap = "round";
+        for (let q = 0; q < 4; q++) {
+          ctx.save();
+          ctx.rotate((q * Math.PI) / 2 + 0.35);
+          ctx.beginPath();
+          ctx.moveTo(2.2, 2.2);
+          ctx.quadraticCurveTo(2.5, 6.2, 6.5, 6.5);
+          ctx.stroke();
+          ctx.restore();
+        }
+        ctx.restore();
       }
 
       ctx.restore();
