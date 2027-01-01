@@ -731,8 +731,8 @@
         },
         sassy_clip: {
           type: "string",
-          enum: ["none", "weather", "nonsense", "time"],
-          description: "Set 'weather' if user asks about weather/temperature; 'time' if user asks about time/date/day/month/year; 'nonsense' if input_language is 'other' or 'nonsense', or user asks a silly/dumb/pointless question; otherwise 'none'."
+          enum: ["none", "weather", "nonsense", "time", "looks"],
+          description: "Set 'weather' if user asks about weather/temperature; 'time' if user asks about time/date/day/month/year; 'looks' if user asks/talks about their own body/figure/weight/height/attractiveness (handsome/pretty/cute/ugly/fat/skinny) OR insults/teases Shelly as ugly/fat; 'nonsense' if input_language is 'other' or 'nonsense', or user asks a silly/dumb/pointless question; otherwise 'none'."
         }
       },
       required: [
@@ -1097,6 +1097,8 @@ Rules:
       idleTimer: null,
       idleRoastedThisStretch: false,
       hasUserInteracted: false,
+      lastPlayedAudioUrl: "",
+      categoryPlayCount: { weather: 0, nonsense: 0, time: 0, looks: 0 },
       speechRate: 1.0, // 0.5 | 0.75 | 1.0
       activeSpeechRate: 1.0,
       isListening: false,
@@ -1153,9 +1155,12 @@ Rules:
 
     let audioCtx = null;
     const SASSY_AUDIO_MAP = {
-      weather: "sassy-weather.mp3",
-      nonsense: "sassy-nonsense.mp3",
-      time: "sassy-time.mp3"
+      weather: "sassy-weather.mp3",     // File 1: weather / temperature
+      nonsense: "sassy-nonsense.mp3",   // File 2: silly / idle / silent mic / foreign lang / gibberish
+      time: "sassy-time.mp3",           // File 3: time / date (v1)
+      wildcard: "sassy-wildcard.mp3",   // File 4: universal anti-repetition sassy wildcard
+      looks: "sassy-looks.mp3",         // File 5: body / handsome / pretty / calling Shelly ugly
+      time2: "sassy-time-2.mp3"         // File 6: time / date (v2 - "Today is TODAY!")
     };
     const sassyAudio = new Audio(SASSY_AUDIO_MAP.weather);
     sassyAudio.preload = "auto";
@@ -2272,15 +2277,18 @@ Rules:
         suggestedReplies: Array.isArray(parsed.suggested_replies) ? parsed.suggested_replies : [],
         vocab: Array.isArray(parsed.vocab) ? parsed.vocab : [],
         inputLanguage: ["en", "vi", "other", "nonsense"].includes(parsed.input_language) ? parsed.input_language : "en",
-        sassyClip: ["none", "weather", "nonsense", "time"].includes(parsed.sassy_clip) ? parsed.sassy_clip : "none"
+        sassyClip: ["none", "weather", "nonsense", "time", "looks"].includes(parsed.sassy_clip) ? parsed.sassy_clip : "none"
       };
     }
 
     // =========================================================================
-    // 3-File Shelly Sassy Audio Trigger Engine
-    // File 1: sassy-weather.mp3 (Weather / Temperature)
+    // 6-File Shelly Sassy Audio Trigger Engine + Anti-Repetition Rotation
+    // File 1: sassy-weather.mp3  (Weather / Temperature)
     // File 2: sassy-nonsense.mp3 (Silly Qs / Idle / Silent Mic / Non-EN-VI / Gibberish)
-    // File 3: sassy-time.mp3 (Time / Date / Day / Month / Year)
+    // File 3: sassy-time.mp3     (Time / Date v1)
+    // File 4: sassy-wildcard.mp3 (Universal Wildcard across ALL situations!)
+    // File 5: sassy-looks.mp3    (Body / Figure / Handsome / Pretty / Roasting Shelly's Looks)
+    // File 6: sassy-time-2.mp3   (Time / Date v2 - "Today is TODAY!")
     // =========================================================================
     function isWeatherQuery(rawText) {
       const text = String(rawText || "").toLowerCase().trim();
@@ -2336,6 +2344,14 @@ Rules:
       return false;
     }
 
+    function isLooksOrBodyQuery(rawText) {
+      const text = String(rawText || "").toLowerCase().trim();
+      if (!text) return false;
+      const enLooksRe = /\b(am i (pretty|handsome|cute|beautiful|gorgeous|hot|attractive|ugly|fat|chubby|skinny|thin|short|tall|good looking|overweight)|do i look (good|fat|skinny|ugly|pretty|handsome|old|cute|weird)|how do i look|my (body|figure|weight|height|looks|face|appearance|belly|abs|outfit)|lose weight|gain weight|too fat|too skinny|you('re| are)?\s*(so\s*|very\s*|really\s*)?(ugly|fat|weird|gross|hideous|chubby|short|bald|not cute)|shelly\s*(is\s*)?(ugly|fat|weird|not cute)|ugly turtle|fat turtle)\b/i;
+      const viLooksRe = /(đẹp trai|dep trai|đẹp gái|dep gai|xinh gái|xinh gai|xinh đẹp|xinh dep|có đẹp không|co dep khong|có xinh không|co xinh khong|dễ thương không|de thuong khong|vóc dáng|voc dang|thân hình|than hinh|ngoại hình|ngoai hinh|dáng người|dang nguoi|dáng mình|dang minh|dáng tôi|dang toi|dáng em|dang em|dáng anh|dang anh|có mập không|co map khong|có béo không|co beo khong|bị mập|bi map|bị béo|bi beo|quá mập|qua map|hơi mập|hoi map|có ốm không|co om khong|có gầy không|co gay khong|giảm cân|giam can|tăng cân|tang can|cân nặng|can nang|chiều cao|chieu cao|có lùn không|co lun khong|trông tôi sao|nhìn tôi sao|nhìn mình đẹp|tui có đẹp|tui đẹp hông|mình có đẹp|anh có đẹp trai|em có xinh|shelly xấu|shelly xau|rùa xấu|rua xau|mày xấu|may xau|bạn xấu|ban xau|xấu xí|xau xi|xấu quá|xau qua|xấu òm|xau om|xấu hoắc|xau hoac|nhìn gớm|nhin gom|nhìn xấu|nhin xau|rùa mập|rua map|rùa béo|rua beo|rùa lùn|rua lun)/i;
+      return enLooksRe.test(text) || viLooksRe.test(text);
+    }
+
     function isSillyQuestion(rawText) {
       const text = String(rawText || "").toLowerCase().trim();
       if (!text) return false;
@@ -2351,8 +2367,73 @@ Rules:
       return { timeEn, dateEn, dateVi };
     }
 
-    function buildSassyClipCard(clipKey, reason = "") {
-      if (clipKey === "weather") {
+    // Smart anti-repetition track picker: rotates File 3 & File 6 for time,
+    // and naturally mixes in File 4 (wildcard) across all categories so Shelly never feels repetitive!
+    function pickSassyTrackKey(category) {
+      const count = state.categoryPlayCount[category] || 0;
+      state.categoryPlayCount[category] = count + 1;
+      const lastUrl = state.lastPlayedAudioUrl;
+
+      if (category === "time") {
+        // Alternate cleanly between File 3 (time), File 6 (time2), and File 4 (wildcard)
+        const cycle = ["time", "time2", "wildcard"];
+        let chosen = cycle[count % cycle.length];
+        if (SASSY_AUDIO_MAP[chosen] === lastUrl) {
+          chosen = chosen === "time" ? "time2" : "time";
+        }
+        return chosen;
+      }
+
+      if (category === "looks") {
+        // First trigger plays File 5 (looks); subsequent triggers mix File 5 & File 4 (wildcard)
+        if (count === 0) return "looks";
+        if (SASSY_AUDIO_MAP.looks === lastUrl || Math.random() < 0.35) return "wildcard";
+        return "looks";
+      }
+
+      if (category === "weather") {
+        // First trigger plays File 1 (weather); repeats rotate with File 4 (wildcard)
+        if (count === 0) return "weather";
+        if (SASSY_AUDIO_MAP.weather === lastUrl || Math.random() < 0.32) return "wildcard";
+        return "weather";
+      }
+
+      // category === "nonsense": File 2 first, then rotate with File 4 (wildcard) to stay fresh
+      if (count === 0) return "nonsense";
+      if (SASSY_AUDIO_MAP.nonsense === lastUrl || Math.random() < 0.35) return "wildcard";
+      return "nonsense";
+    }
+
+    function buildSassyClipCard(category, trackKey, reason = "") {
+      // File 4: Universal Wildcard ("Use your eyes! Asking me dumb questions again, go check the website!")
+      if (trackKey === "wildcard") {
+        const wildcardContext = {
+          weather: "⛈️ Shelly Sassy · Use Your Eyes!",
+          time: "⏰ Shelly Sassy · Check The Screen!",
+          looks: "🪞 Shelly Sassy · Look In A Mirror!",
+          nonsense: "🙄 Shelly Sassy · Dumb Question Again!"
+        }[category] || "😤 Shelly Sassy · Use Your Eyes!";
+
+        return {
+          replyEn: "Huh?! What are you talking about?! Do you think I have eyeballs or what? Use your own eyes! Asking me the same dumb questions again — just go look it up on the website!",
+          meaningVi: "Hả?! Nói cái gì vậy trời?! Tưởng tui có mắt thần hay sao mà hỏi hoài vậy? Tự mở mắt ra coi giùm cái đi! Lại hỏi mấy câu ngớ ngẩn nữa rồi — tự lên mạng tra giùm tui nha!",
+          mood: "grumpy",
+          blush: false,
+          contextLabel: wildcardContext,
+          wrapQuotes: true,
+          audioUrl: SASSY_AUDIO_MAP.wildcard,
+          followUpEn: "Seriously, do I have to do EVERYTHING for you today?",
+          followUpVi: "Hỏi thiệt nha, bữa nay cái gì cũng bắt con rùa làm hết giùm bạn luôn hả?",
+          suggestedReplies: ["Haha sorry Shelly!", "Okay, ask me a What-If instead!"],
+          vocab: [
+            { word: "use your eyes", meaning_vi: "tự mở mắt ra nhìn giùm cái đi nha" },
+            { word: "look it up", meaning_vi: "tự tra cứu trên mạng đi nè" }
+          ]
+        };
+      }
+
+      // File 1: Weather
+      if (trackKey === "weather") {
         return {
           replyEn: "Why are you asking ME about the weather, huh?! How come you don't go outside and look for yourself?!",
           meaningVi: "Mắc mớ gì hỏi tui thời tiết nhiệt độ hoài vậy hả?! Sao hông tự bước ra ngoài ngó giùm cái đi nha, lười quá trời quá đất rồi á!",
@@ -2371,7 +2452,49 @@ Rules:
         };
       }
 
-      if (clipKey === "time") {
+      // File 5: Looks / Body / Handsome / Pretty / Calling Shelly Ugly
+      if (trackKey === "looks") {
+        return {
+          replyEn: "What do you want?! Don't try to flatter me or roast my shell — are you deaf or what?! Go check a mirror before talking about looks, genius!",
+          meaningVi: "Muốn cái gì nữa hả?! Khỏi có ở đó khen chê nhan sắc hay body nha — bị điếc hay sao mà cứ chọc tui hoài vậy?! Đi soi gương lại trước đi rồi hãy bàn chuyện đẹp xấu với tui nha!",
+          mood: "grumpy",
+          blush: false,
+          contextLabel: "🪞 Shelly Sassy · Looks & Body Clapback",
+          wrapQuotes: true,
+          audioUrl: SASSY_AUDIO_MAP.looks,
+          followUpEn: "Seriously, are you fishing for compliments or picking a fight with a cute blue turtle?",
+          followUpVi: "Nói thiệt coi, đang đòi tui khen hay muốn kiếm chuyện với bé rùa xanh cọc tính này?",
+          suggestedReplies: ["Haha you're actually cute Shelly!", "Okay, what's the weather today?"],
+          vocab: [
+            { word: "fishing for compliments", meaning_vi: "cố tình gợi chuyện để người khác khen mình" },
+            { word: "check a mirror", meaning_vi: "tự đi soi gương lại đi nha" }
+          ]
+        };
+      }
+
+      // File 6: Time / Date v2 ("First you ask what day, now what date, now the time?! Today is TODAY!")
+      if (trackKey === "time2") {
+        const { timeEn, dateEn, dateVi } = formatLiveNowStrings();
+        return {
+          replyEn: `What do you want?! Are you kidding me — first you ask what day today, now what date today, now the time?! Today is TODAY: ${timeEn}, ${dateEn}! I'm about to crash out!`,
+          meaningVi: `Muốn cái gì nữa hả?! Giỡn mặt với tui hả — mới hỏi thứ mấy, giờ hỏi ngày mấy rồi hỏi mấy giờ nữa?! Hôm nay là HÔM NAY: ${timeEn}, ${dateVi} đó! Tui sắp bốc hỏa rồi nha!`,
+          mood: "grumpy",
+          blush: false,
+          contextLabel: "⏰ Shelly Sassy · Today Is TODAY!",
+          wrapQuotes: true,
+          audioUrl: SASSY_AUDIO_MAP.time2,
+          followUpEn: "Are you blind or did your calendar app magically disappear?!",
+          followUpVi: "Cái lịch trên điện thoại tự nhiên biến mất rồi hay sao mà hỏi tui hoài vậy trời?!",
+          suggestedReplies: ["Haha don't crash out Shelly!", "Am I handsome today?"],
+          vocab: [
+            { word: "are you kidding me", meaning_vi: "bạn đang giỡn mặt với tui hả?" },
+            { word: "crash out", meaning_vi: "nổi quạu, bốc hỏa mất bình tĩnh (slang Mỹ)" }
+          ]
+        };
+      }
+
+      // File 3: Time / Date v1 ("I'm right in front of you — use your eyes! Unplug myself!")
+      if (trackKey === "time") {
         const { timeEn, dateEn, dateVi } = formatLiveNowStrings();
         return {
           replyEn: `What do you want?! I'm right in front of you — use your eyes! It's ${timeEn}, ${dateEn}! Every time you ask me this, you make me want to unplug myself. I'm going to sleep now!`,
@@ -2383,7 +2506,7 @@ Rules:
           audioUrl: SASSY_AUDIO_MAP.time,
           followUpEn: "The clock is literally at the top of your screen! Anything else before I unplug myself?",
           followUpVi: "Cái đồng hồ nằm ngay góc trên màn hình kìa trời! Còn muốn hành tui gì nữa hông trước khi tui rút điện đi ngủ?",
-          suggestedReplies: ["Haha okay go sleep Shelly!", "What's the weather today?"],
+          suggestedReplies: ["Haha okay go sleep Shelly!", "What's the date today?"],
           vocab: [
             { word: "in front of you", meaning_vi: "ngay chình ình trước mặt bạn đó" },
             { word: "unplug myself", meaning_vi: "tự rút điện / ngắt kết nối cho đỡ mệt" }
@@ -2439,16 +2562,20 @@ Rules:
       };
     }
 
-    function triggerSassyClip(clipKey, reason = "", customAiCard = null) {
+    function triggerSassyClip(category, reason = "", customAiCard = null) {
       state.turnCount++;
       clearAssIdleTimer();
-      const baseCard = buildSassyClipCard(clipKey, reason);
+      const trackKey = pickSassyTrackKey(category);
+      const chosenUrl = SASSY_AUDIO_MAP[trackKey] || SASSY_AUDIO_MAP.wildcard;
+      state.lastPlayedAudioUrl = chosenUrl;
+
+      const baseCard = buildSassyClipCard(category, trackKey, reason);
       const finalCard = customAiCard
         ? {
             ...customAiCard,
             mood: "grumpy",
             blush: false,
-            audioUrl: SASSY_AUDIO_MAP[clipKey] || SASSY_AUDIO_MAP.nonsense
+            audioUrl: chosenUrl
           }
         : baseCard;
 
@@ -2527,35 +2654,42 @@ Rules:
         return;
       }
 
-      // Priority 1 (File 1): Weather / temperature questions
+      // Priority 1 (File 1 / File 4): Weather / temperature questions
       if (isWeatherQuery(text)) {
         unlockIOSAudio({ skipAudioUnlock: true });
         triggerSassyClip("weather", "weather");
         return;
       }
 
-      // Priority 2 (File 3): Time / date / day / month / year questions
+      // Priority 2 (File 3 / File 6 / File 4): Time / date / day / month / year questions
       if (isTimeDateQuery(text)) {
         unlockIOSAudio({ skipAudioUnlock: true });
         triggerSassyClip("time", "time");
         return;
       }
 
-      // Priority 3 (File 2): Foreign language (not English or Vietnamese)
+      // Priority 3 (File 5 / File 4): Body / figure / handsome / pretty / calling Shelly ugly
+      if (isLooksOrBodyQuery(text)) {
+        unlockIOSAudio({ skipAudioUnlock: true });
+        triggerSassyClip("looks", "looks");
+        return;
+      }
+
+      // Priority 4 (File 2 / File 4): Foreign language (not English or Vietnamese)
       if (isForeignLanguage(text)) {
         unlockIOSAudio({ skipAudioUnlock: true });
         triggerSassyClip("nonsense", "foreign-lang");
         return;
       }
 
-      // Priority 4 (File 2): Gibberish / keyboard mash / pointless input
+      // Priority 5 (File 2 / File 4): Gibberish / keyboard mash / pointless input
       if (isGibberishOrNonsense(text)) {
         unlockIOSAudio({ skipAudioUnlock: true });
         triggerSassyClip("nonsense", "gibberish");
         return;
       }
 
-      // Priority 5 (File 2): Classic silly/absurd questions
+      // Priority 6 (File 2 / File 4): Classic silly/absurd questions
       if (isSillyQuestion(text)) {
         unlockIOSAudio({ skipAudioUnlock: true });
         triggerSassyClip("nonsense", "silly");
@@ -2586,11 +2720,11 @@ Rules:
              - Translate reply_en and follow_up_vi into punchy, grumpy, hilariously blunt Saigon Southern Vietnamese WITH FULL UTF-8 DIACRITICS (tiếng Việt có dấu đầy đủ, giọng cục súc khó chịu hài hước: "Trời đất ơi...", "Mắc mớ gì...", "Khổ quá trời...").
              - Highlight 1-3 real sassy/colloquial American English expressions in vocab (with accented Vietnamese meanings) and throw a grumpy follow-up question in follow_up_en.
              - Set input_language STRICTLY: "en" ONLY for coherent English, "vi" ONLY for coherent Vietnamese, "other" for ANY other language (including romaji, pinyin, or English-mic phonetic distortions of Japanese/Korean/Chinese/French/Spanish/German/Thai/Russian/etc.), or "nonsense" for gibberish or absurdly silly/pointless questions.
-             - Set sassy_clip: "weather" if asking about weather/temperature; "time" if asking about time/date/day/month/year; "nonsense" if input_language is "other" or "nonsense" or the question is silly/pointless; otherwise "none".`
+             - Set sassy_clip: "weather" if asking about weather/temperature; "time" if asking about time/date/day/month/year; "looks" if asking/talking about personal body/weight/height/being handsome/pretty/ugly OR calling Shelly ugly/fat; "nonsense" if input_language is "other" or "nonsense" or the question is silly/pointless; otherwise "none".`
           : `ASK MODE: Chat naturally as Shelly the friendly American English turtle buddy.
              Answer the user's message directly in 1-2 lively sentences, give natural accented Vietnamese translation, highlight 1-3 cool phrases in vocab, and ask a fun follow-up question or creative "What if...?" twist in follow_up_en.
              STRICTLY classify input_language: "en" ONLY for coherent English, "vi" ONLY for coherent Vietnamese, "other" for ANY other language (even romaji/pinyin or phonetically misspelled foreign speech from an English mic!), or "nonsense" for gibberish/absurdly silly questions.
-             Set sassy_clip: "weather" if asking about weather/temperature; "time" if asking about time/date/day/month/year; "nonsense" if input_language is "other" or "nonsense"; otherwise "none".`;
+             Set sassy_clip: "weather" if asking about weather/temperature; "time" if asking about time/date/day/month/year; "looks" if asking/talking about personal body/weight/height/being handsome/pretty/ugly OR calling Shelly ugly/fat; "nonsense" if input_language is "other" or "nonsense"; otherwise "none".`;
 
         const aiResult = await callGeminiStructured(text, directive);
         if (!aiResult) return; // superseded
