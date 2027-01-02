@@ -386,12 +386,12 @@
             <!-- Main Spoken Content -->
             <div id="bubble-content">
               <p id="speech-bubble-text" class="text-slate-900 font-bold text-[16px] sm:text-[17px] leading-snug text-left">
-                "Hey buddy! Ready for a fun US English chat? Ask me anything or tap my head for a wild What-If!"
+                "Hey buddy! Ready to practice American English? Tap my yellow belly for a random topic, or poke my head if you dare!"
               </p>
 
               <!-- Vietnamese Meaning -->
               <p id="speech-meaning-sub" class="text-[12.5px] text-sky-800/90 font-medium mt-1.5 leading-snug text-left">
-                Này bạn ơi! Sẵn sàng tán gẫu tiếng Anh-Mỹ vui nhộn chưa? Hỏi tớ bất cứ gì hoặc chạm đầu tớ để nhận tình huống giả định nhé!
+                Này bạn ơi! Sẵn sàng luyện tiếng Anh-Mỹ chưa? Chạm vào bụng vàng của tớ để nhận một chủ đề bất kỳ, hoặc chọt đầu tớ nếu dám nha!
               </p>
 
               <!-- Natural Fix Callout (Fix Mode) -->
@@ -444,63 +444,10 @@
           <canvas id="turtle-canvas" width="240" height="240"></canvas>
         </div>
 
-        <!-- Shell Quick-Chip Tray (opened by tapping turtle's shell) -->
-        <div id="shell-chip-tray" class="hidden tray-enter w-full shrink-0">
-          <div class="glass-pill rounded-2xl p-2 shadow-lg">
-            <div class="flex items-center justify-between px-1 mb-1.5">
-              <span class="text-[10.5px] font-semibold text-cyan-100 tracking-wide">🐚 Shell Quick Actions</span>
-              <button
-                type="button"
-                onclick="toggleShellTray(false)"
-                class="text-[10px] text-white/75 hover:text-white px-1.5 py-0.5 rounded-full bg-white/10"
-              >
-                ✕
-              </button>
-            </div>
-            <div class="flex flex-wrap items-center justify-center gap-1.5 pb-0.5">
-              <button
-                type="button"
-                onclick="triggerQuickAction('whatif')"
-                class="shrink-0 px-2.5 py-1.5 rounded-xl bg-white/95 hover:bg-white text-sky-900 text-[11.5px] font-bold shadow-sm active:scale-95 transition flex items-center gap-1"
-              >
-                <span>🎲</span><span>What-If</span>
-              </button>
-              <button
-                type="button"
-                onclick="triggerQuickAction('roleplay')"
-                class="shrink-0 px-2.5 py-1.5 rounded-xl bg-white/95 hover:bg-white text-sky-900 text-[11.5px] font-bold shadow-sm active:scale-95 transition flex items-center gap-1"
-              >
-                <span>🎭</span><span>Roleplay</span>
-              </button>
-              <button
-                type="button"
-                onclick="triggerQuickAction('quiz')"
-                class="shrink-0 px-2.5 py-1.5 rounded-xl bg-white/95 hover:bg-white text-sky-900 text-[11.5px] font-bold shadow-sm active:scale-95 transition flex items-center gap-1"
-              >
-                <span>🧩</span><span>Quiz</span>
-              </button>
-              <button
-                type="button"
-                onclick="triggerQuickAction('idiom')"
-                class="shrink-0 px-2.5 py-1.5 rounded-xl bg-white/95 hover:bg-white text-sky-900 text-[11.5px] font-bold shadow-sm active:scale-95 transition flex items-center gap-1"
-              >
-                <span>💡</span><span>Idiom</span>
-              </button>
-              <button
-                type="button"
-                onclick="triggerQuickAction('word')"
-                class="shrink-0 px-2.5 py-1.5 rounded-xl bg-amber-300 hover:bg-amber-200 text-slate-900 text-[11.5px] font-bold shadow-sm active:scale-95 transition flex items-center gap-1"
-              >
-                <span>🐚</span><span>New Word</span>
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <!-- Subtle Touch Guide Pill (hidden when tray is open to keep layout airy) -->
+        <!-- Subtle Touch Guide Pill -->
         <div id="touch-hint-pill" class="px-3 py-0.5 rounded-full bg-sky-950/32 text-sky-100/90 text-[10.5px] flex items-center gap-1.5 shrink-0 mb-0.5">
           <span>👆</span>
-          <span>Tap <b>head</b>: What-If & mood · Tap <b>shell</b>: Quick chips</span>
+          <span>Tap <b>yellow belly</b>: Random topic · Tap <b>head</b>: Angry ASS!</span>
         </div>
       </main>
 
@@ -555,7 +502,7 @@
             name="phrase"
             type="text"
             inputmode="text"
-            placeholder="Ask Shelly anything or answer her What-If..."
+            placeholder="Ask Shelly anything or tap her yellow belly..."
             autocomplete="on"
             autocorrect="on"
             spellcheck="true"
@@ -701,7 +648,7 @@
         },
         follow_up_en: {
           type: "string",
-          description: "A short, playful follow-up question or hypothetical What-If twist in American English to keep the conversation going."
+          description: "A short, playful follow-up question in American English to keep the conversation going."
         },
         follow_up_vi: {
           type: "string",
@@ -717,7 +664,7 @@
           items: {
             type: "object",
             properties: {
-              word: { type: "string", description: "Useful English word, phrasal verb, or idiom from the reply." },
+              word: { type: "string", description: "Useful English word or everyday expression from the reply." },
               meaning_vi: { type: "string", description: "Concise Vietnamese meaning WITH FULL UTF-8 DIACRITICS (tiếng Việt có dấu đầy đủ, ví dụ: 'cuộc phiêu lưu tuyệt vời')." }
             },
             required: ["word", "meaning_vi"]
@@ -755,7 +702,7 @@
 Rules:
 - Always speak in short, crisp, natural everyday American English (1-2 sentences max in reply_en, conversational, playful, never stiff or textbook-like).
 - CRITICAL VIETNAMESE DIACRITICS RULE: ALL Vietnamese fields (meaning_vi, follow_up_vi, fix_note_vi, vocab[].meaning_vi) MUST be written in proper UTF-8 Vietnamese with FULL tone marks and diacritics (tiếng Việt có dấu đầy đủ, chuẩn xác — ví dụ: "Đạp xe vòng quanh thành phố nghe thật tuyệt vời!"). NEVER remove accents or output unaccented ASCII Vietnamese (tuyệt đối KHÔNG viết tiếng Việt không dấu như "Dap xe vong quanh").
-- Keep the dialogue alive! In follow_up_en, ask a fun follow-up question or toss in a creative hypothetical "What if...?" scenario that invites the user to reply in English.
+- Keep the dialogue alive! In follow_up_en, ask a fun, natural follow-up question that invites the user to reply in English.
 - Include 1-3 useful vocabulary words/phrases from your reply in vocab with short, accented Vietnamese meanings.
 - Provide 2 short tappable English reply ideas in suggested_replies so shy learners can jump right in.
 - Pick an expressive mood ("happy", "wink", "surprised", "curious", "proud") and blush boolean that fits your reply.
@@ -766,7 +713,7 @@ Rules:
     // Built-in Dictionaries & Curated Offline/Demo Scenarios
     // =========================================================================
     const BUILTIN_VI_MAP = {
-      "hey buddy! ready for a fun us english chat? ask me anything or tap my head for a wild what-if!": "Này bạn ơi! Sẵn sàng tán gẫu tiếng Anh-Mỹ vui nhộn chưa? Hỏi tớ bất cứ gì hoặc chạm đầu tớ để nhận tình huống giả định nhé!",
+      "hey buddy! ready to practice american english? tap my yellow belly for a random topic, or poke my head if you dare!": "Này bạn ơi! Sẵn sàng luyện tiếng Anh-Mỹ chưa? Chạm vào bụng vàng của tớ để nhận một chủ đề bất kỳ, hoặc chọt đầu tớ nếu dám nha!",
       "hey buddy! how does this voice sound?": "Này bạn ơi! Giọng này nghe thế nào?",
       "sound check! can you hear me clearly?": "Kiểm tra âm thanh! Bạn nghe rõ tớ nói không?",
       "hello": "Xin chào",
@@ -782,291 +729,112 @@ Rules:
       "let's go": "Đi thôi nào"
     };
 
-    const DEMO_DAILY_WORDS = [
+    const RANDOM_TOPIC_POOL = [
+      "street food and comfort snacks",
+      "coffee, tea, and morning routines",
+      "dream travel destinations and road trips",
+      "favorite movies, series, or music playlists",
+      "weekend plans and relaxing habits",
+      "funny childhood memories or school stories",
+      "work, study, and staying productive",
+      "night owl vs early bird lifestyle",
+      "pets, animals, and nature",
+      "gadgets, apps, and modern daily life",
+      "shopping habits and impulse buys",
+      "friends, hanging out, and social life",
+      "sports, fitness, and staying healthy",
+      "cooking at home vs eating out",
+      "rainy days and cozy hobbies"
+    ];
+
+    const DEMO_RANDOM_TOPICS = [
       {
-        word: "Craving",
-        reply_en: "Today's daily word is 'craving'! Like, 'I'm seriously craving iced coffee right now.'",
-        meaning_vi: "Từ hằng ngày hôm nay là 'craving' — thèm ơi là thèm luôn á! Ví dụ: 'Giờ mình đang thèm cà phê sữa đá quá trời luôn nè.'",
+        topic: "Food & Cravings",
+        reply_en: "Ooh, food talk! If you could only eat one comfort meal for a whole week, what would you pick?",
+        meaning_vi: "Ồ, chuyện đồ ăn nè! Nếu cả tuần chỉ được ăn đúng một món khoái khẩu, bạn sẽ chọn món gì?",
         mood: "happy",
         blush: true,
-        follow_up_en: "What food or drink are you craving right now?",
-        follow_up_vi: "Ngay lúc này bồ đang thèm món ăn hay thức uống nào nhất nè?",
-        suggested_replies: ["I'm craving iced milk coffee!", "I'm totally craving pho right now."],
-        vocab: [{ word: "craving", meaning_vi: "thèm ơi là thèm, thèm nhỏ dãi (đồ ăn, thức uống)" }]
+        follow_up_en: "And do you prefer cooking it at home or ordering it out?",
+        follow_up_vi: "Mà bạn thích tự nấu ở nhà hay đặt giao tận nơi hơn nè?",
+        suggested_replies: ["Definitely hot pho every day!", "I'd pick grilled pork with broken rice!"],
+        vocab: [{ word: "comfort meal", meaning_vi: "món ăn ruột giúp thấy ấm lòng, dễ chịu" }]
       },
       {
-        word: "Hang out",
-        reply_en: "Let's practice 'hang out'! You can say, 'Want to hang out at a cafe this weekend?'",
-        meaning_vi: "Cùng tập cụm 'hang out' nha — đi chơi, tụ tập cà phê cho vui nè! Ví dụ: 'Cuối tuần này rảnh hông, đi cà phê tụ tập chơi nha?'",
-        mood: "wink",
-        blush: false,
-        follow_up_en: "Where do you usually like to hang out with your friends?",
-        follow_up_vi: "Bồ hay rủ bạn bè đi tụ tập, la cà ở đâu nhất nè?",
-        suggested_replies: ["I love hanging out at cozy coffee shops.", "Usually we hang out and grab street food."],
-        vocab: [{ word: "hang out", meaning_vi: "đi chơi, tụ tập cà phê tám chuyện cho vui" }]
-      },
-      {
-        word: "No worries",
-        reply_en: "Super handy phrase: 'no worries'! Say it when someone apologizes, like 'No worries, take your time!'",
-        meaning_vi: "Cụm cực kỳ hay dùng nè: 'no worries' — hông có sao đâu nha, khỏi lo! Nói lúc ai đó xin lỗi: 'Hông sao đâu, cứ từ từ nha!'",
-        mood: "happy",
-        blush: true,
-        follow_up_en: "When was the last time you told someone 'no worries'?",
-        follow_up_vi: "Lần gần nhất bồ nói 'hông sao đâu nha' với ai là khi nào nè?",
-        suggested_replies: ["When my friend was late for coffee!", "Just today at work, no big deal."],
-        vocab: [
-          { word: "no worries", meaning_vi: "hông sao đâu nha, đừng ngại nè" },
-          { word: "take your time", meaning_vi: "cứ thong thả, từ từ thôi nha" }
-        ]
-      },
-      {
-        word: "Grab a bite",
-        reply_en: "Today's everyday phrase is 'grab a bite'! For example, 'I'm starving, let's grab a quick bite.'",
-        meaning_vi: "Cụm hằng ngày hôm nay là 'grab a bite' — đi ăn nhẹ cái gì đó cho đỡ đói bụng nè! Ví dụ: 'Đói meo rồi, đi ăn lót dạ chút gì nha.'",
+        topic: "Dream Travel",
+        reply_en: "Let's talk travel! If you got a free round-trip ticket anywhere next Friday, where would you fly?",
+        meaning_vi: "Nói chuyện du lịch nha! Nếu thứ Sáu tuần sau được tặng vé khứ hồi miễn phí đi bất cứ đâu, bạn sẽ bay tới đâu?",
         mood: "curious",
         blush: false,
-        follow_up_en: "What's your favorite place to grab a quick bite?",
-        follow_up_vi: "Bồ hay ghé đâu ăn lẹ lẹ mỗi khi đói bụng nè?",
-        suggested_replies: ["Usually a banh mi cart down the street!", "I like grabbing noodles nearby."],
-        vocab: [
-          { word: "grab a bite", meaning_vi: "đi ăn nhẹ, ăn lót dạ cho đỡ đói" },
-          { word: "starving", meaning_vi: "đói meo, đói cồn cào luôn" }
-        ]
+        follow_up_en: "Would you travel solo or bring your best friend along?",
+        follow_up_vi: "Bạn thích đi du lịch một mình hay rủ bạn thân đi chung nè?",
+        suggested_replies: ["I'd fly straight to Japan!", "A chill beach trip with friends!"],
+        vocab: [{ word: "round-trip ticket", meaning_vi: "vé máy bay khứ hồi" }]
       },
       {
-        word: "Head out",
-        reply_en: "Americans say 'head out' all the time! Like, 'It's getting late, I should head out soon.'",
-        meaning_vi: "Người Mỹ xài 'head out' hoài luôn á — chuẩn bị ra về / ra khỏi nhà nha! Ví dụ: 'Trễ rồi nè, chắc mình chuẩn bị về sớm nha.'",
+        topic: "Weekend Vibes",
+        reply_en: "Weekend check! What does your absolute ideal lazy Sunday look like?",
+        meaning_vi: "Hỏi chuyện cuối tuần nè! Một ngày Chủ Nhật lười biếng lý tưởng nhất của bạn trông như thế nào?",
         mood: "wink",
-        blush: false,
-        follow_up_en: "What time do you usually head out in the morning?",
-        follow_up_vi: "Sáng nào bồ thường mấy giờ mới bước chân ra khỏi nhà nè?",
-        suggested_replies: ["I usually head out around 7:30 AM.", "I work from home, so I barely head out!"],
-        vocab: [{ word: "head out", meaning_vi: "ra khỏi nhà, chuẩn bị đi / ra về nha" }]
-      },
-      {
-        word: "Sleep in",
-        reply_en: "Love this daily phrase: 'sleep in'! Example: 'I can't wait to sleep in this Sunday.'",
-        meaning_vi: "Cụm này nghe là thấy mê liền: 'sleep in' — ngủ nướng cho đã giấc luôn nè! Ví dụ: 'Mong tới Chủ Nhật để được ngủ nướng quá trời luôn.'",
-        mood: "proud",
         blush: true,
-        follow_up_en: "Do you love to sleep in on weekends, or are you an early bird?",
-        follow_up_vi: "Cuối tuần bồ khoái ngủ nướng hay là dậy sớm quen rồi nè?",
-        suggested_replies: ["I definitely love to sleep in!", "I'm an early bird, even on Sunday."],
-        vocab: [
-          { word: "sleep in", meaning_vi: "ngủ nướng cho đã giấc, ngủ dậy trễ" },
-          { word: "early bird", meaning_vi: "người hay dậy sớm" }
-        ]
+        follow_up_en: "Do you sleep in late or wake up early for iced coffee?",
+        follow_up_vi: "Bạn thích ngủ nướng tới trưa hay dậy sớm làm ly cà phê đá?",
+        suggested_replies: ["Sleeping in and grabbing iced coffee!", "Binge-watching movies all afternoon."],
+        vocab: [{ word: "lazy Sunday", meaning_vi: "ngày Chủ Nhật thong thả, lười biếng xả hơi" }]
       },
       {
-        word: "Catch up",
-        reply_en: "Today's phrase is 'catch up'! Say, 'Hey! Let's grab coffee and catch up soon.'",
-        meaning_vi: "Cụm hôm nay là 'catch up' — gặp nhau tám chuyện, hỏi thăm dạo này sao rồi nha! Ví dụ: 'Ê bữa nào đi cà phê tám chuyện đi nha.'",
+        topic: "Music & Mood",
+        reply_en: "Music topic! What kind of songs do you put on when you need an instant energy boost?",
+        meaning_vi: "Chủ đề âm nhạc nè! Bạn hay mở thể loại nhạc nào mỗi khi cần nạp năng lượng liền lập tức?",
         mood: "happy",
-        blush: true,
-        follow_up_en: "Who is a friend you really want to catch up with soon?",
-        follow_up_vi: "Có đứa bạn nào mà bồ đang muốn hẹn gặp tám chuyện quá trời hông?",
-        suggested_replies: ["My college bestie, it's been ages!", "My old coworker, we always laugh a lot."],
-        vocab: [{ word: "catch up", meaning_vi: "gặp lại tám chuyện, cập nhật tình hình của nhau" }]
-      },
-      {
-        word: "Go-to",
-        reply_en: "Super useful word: 'go-to'! Like, 'Iced milk coffee is my go-to drink every morning.'",
-        meaning_vi: "Từ này xài hằng ngày cực đã nè: 'go-to' — món ruột, quán ruột cứ tới là chọn liền! Ví dụ: 'Cà phê sữa đá là món ruột mỗi sáng của mình luôn á.'",
-        mood: "proud",
         blush: false,
-        follow_up_en: "What's your go-to comfort food after a long day?",
-        follow_up_vi: "Sau một ngày mệt nhoài, món ruột làm bồ thấy vui lên liền là món gì nè?",
-        suggested_replies: ["My go-to is a hot bowl of noodles!", "Definitely milk tea with pearls!"],
-        vocab: [{ word: "go-to", meaning_vi: "món ruột, lựa chọn quen thuộc yêu thích nhất" }]
+        follow_up_en: "Do you ever sing out loud when nobody is around?",
+        follow_up_vi: "Lúc ở một mình bạn có hay hát nghêu ngao thiệt to không?",
+        suggested_replies: ["Upbeat pop songs all the way!", "Chill lo-fi beats help me focus."],
+        vocab: [{ word: "energy boost", meaning_vi: "cú hích nạp lại năng lượng" }]
       },
       {
-        word: "Run errands",
-        reply_en: "Everyday phrase alert: 'run errands'! Like, 'I have to run a few errands after work.'",
-        meaning_vi: "Cụm hằng ngày cực thông dụng nè: 'run errands' — chạy đi lo mấy chuyện lặt vặt ngoài đường (mua đồ, gửi hàng...). Ví dụ: 'Tan làm xong mình phải ghé làm mấy chuyện lặt vặt chút.'",
-        mood: "curious",
-        blush: false,
-        follow_up_en: "Do you prefer running errands on weekdays or weekends?",
-        follow_up_vi: "Bồ hay tranh thủ chạy đi mua sắm lặt vặt ngày thường hay cuối tuần nè?",
-        suggested_replies: ["I knock them out on Saturday morning.", "Usually right after work on weekdays."],
-        vocab: [{ word: "run errands", meaning_vi: "chạy đi lo chuyện lặt vặt (mua đồ, đi ngân hàng...)" }]
-      },
-      {
-        word: "Swamped",
-        reply_en: "Daily work word: 'swamped'! You can say, 'Sorry I missed your text, I was totally swamped today.'",
-        meaning_vi: "Từ hay dùng khi đi làm nè: 'swamped' — bận tối tăm mặt mũi, bận ngập đầu luôn á! Ví dụ: 'Xin lỗi hông rep tin nhắn kịp nha, nay mình bận ngập đầu luôn.'",
+        topic: "Movies & Shows",
+        reply_en: "Movie night! What's a film or series you've rewatched way too many times and still love?",
+        meaning_vi: "Chủ đề phim ảnh nha! Có bộ phim hay series nào bạn xem đi xem lại hoài mà vẫn mê không?",
         mood: "surprised",
         blush: true,
-        follow_up_en: "How do you unwind after a day when you're totally swamped?",
-        follow_up_vi: "Mấy bữa bận tối tăm mặt mũi xong, bồ hay làm gì để xả hơi cho nhẹ đầu nè?",
-        suggested_replies: ["I take a hot shower and listen to music.", "I just crash on the couch and watch YouTube."],
-        vocab: [
-          { word: "swamped", meaning_vi: "bận tối tăm mặt mũi, bận ngập đầu" },
-          { word: "unwind", meaning_vi: "xả hơi, thư giãn nhẹ nhàng" }
-        ]
+        follow_up_en: "Are you a popcorn-at-the-theater person or a couch-and-snacks person?",
+        follow_up_vi: "Bạn thuộc team ra rạp ăn bắp rang hay nằm sofa xem phim ở nhà?",
+        suggested_replies: ["I love cozy movie nights on the couch.", "Big screen and buttered popcorn!"],
+        vocab: [{ word: "rewatch", meaning_vi: "xem đi xem lại nhiều lần" }]
       },
       {
-        word: "Treat yourself",
-        reply_en: "Cute daily phrase: 'treat yourself'! Like, 'You worked hard all week—go treat yourself to dessert!'",
-        meaning_vi: "Cụm dễ thương hết sức nè: 'treat yourself' — tự thưởng cho bản thân một chút nha! Ví dụ: 'Cả tuần làm việc chăm chỉ rồi, tự thưởng ly trà sữa hay món ngọt đi nè!'",
-        mood: "happy",
-        blush: true,
-        follow_up_en: "How do you like to treat yourself on payday?",
-        follow_up_vi: "Tới ngày lãnh lương bồ hay tự thưởng cho mình cái gì nè?",
-        suggested_replies: ["I treat myself to a nice dinner!", "I grab my favorite iced coffee and cake."],
-        vocab: [{ word: "treat yourself", meaning_vi: "tự thưởng cho bản thân một chút cho vui" }]
-      },
-      {
-        word: "Cozy",
-        reply_en: "Today's cozy word is literally 'cozy'! Like, 'This little coffee shop feels so cozy when it rains.'",
-        meaning_vi: "Từ hôm nay nghe là thấy dễ chịu liền: 'cozy' — ấm cúng, dễ thương, ngồi hoài hông muốn về! Ví dụ: 'Quán cà phê nhỏ này trời mưa ngồi thấy ấm cúng dễ thương quá trời.'",
-        mood: "happy",
-        blush: true,
-        follow_up_en: "What's your favorite thing to do on a cozy rainy evening in Saigon?",
-        follow_up_vi: "Tối Sài Gòn mưa rả rích ấm cúng như vầy, bồ khoái làm gì nhất nè?",
-        suggested_replies: ["Listening to lo-fi music with hot tea.", "Eating hot pot with my family!"],
-        vocab: [{ word: "cozy", meaning_vi: "ấm cúng, dễ chịu, gần gũi hết sức" }]
-      }
-    ];
-
-    const DEMO_WHATIF_SCENARIOS = [
-      {
-        reply_en: "Ooh, here's a wild one! Imagine you wake up tomorrow and every animal understands your English.",
-        meaning_vi: "Ồ, tình huống siêu thú vị nè! Tưởng tượng sáng mai bạn tỉnh dậy và mọi con vật đều hiểu tiếng Anh của bạn.",
-        mood: "surprised",
-        blush: true,
-        follow_up_en: "Which animal would you chat with first, and what would you ask?",
-        follow_up_vi: "Bạn sẽ trò chuyện với con vật nào đầu tiên và hỏi nó điều gì?",
-        suggested_replies: ["I'd chat with my neighbor's dog!", "I'd ask a dolphin about the ocean."],
-        vocab: [
-          { word: "a wild one", meaning_vi: "một ý tưởng/câu hỏi thú vị bất ngờ" },
-          { word: "wake up", meaning_vi: "thức dậy" }
-        ]
-      },
-      {
-        reply_en: "What if you found a magic door in your closet that teleports you to any city for just two hours?",
-        meaning_vi: "Giả sử bạn thấy cánh cửa thần kỳ trong tủ quần áo đưa bạn tới bất kỳ thành phố nào trong đúng hai tiếng?",
-        mood: "curious",
-        blush: false,
-        follow_up_en: "Where would you go right now, and what's the first thing you'd eat?",
-        follow_up_vi: "Ngay lúc này bạn sẽ đi đâu và ăn món gì đầu tiên?",
-        suggested_replies: ["I'd grab street tacos in New York!", "I'd head straight to Tokyo for ramen."],
-        vocab: [
-          { word: "teleport", meaning_vi: "dịch chuyển tức thời" },
-          { word: "closet", meaning_vi: "tủ quần áo" }
-        ]
-      },
-      {
-        reply_en: "Picture this! You're suddenly in charge of inventing a brand-new holiday for the whole world.",
-        meaning_vi: "Thử tưởng tượng xem! Bỗng nhiên bạn được giao tạo ra một ngày lễ hoàn toàn mới cho cả thế giới.",
-        mood: "wink",
-        blush: true,
-        follow_up_en: "What would you call your holiday, and how would people celebrate it?",
-        follow_up_vi: "Bạn sẽ đặt tên ngày lễ đó là gì và mọi người sẽ ăn mừng ra sao?",
-        suggested_replies: ["National Nap Day, everyone sleeps in!", "Free Ice Cream Day for everybody!"],
-        vocab: [
-          { word: "Picture this", meaning_vi: "Hãy tưởng tượng cảnh này" },
-          { word: "in charge of", meaning_vi: "chịu trách nhiệm về" }
-        ]
-      },
-      {
-        reply_en: "Suppose you got stuck in an elevator with your favorite celebrity for thirty minutes!",
-        meaning_vi: "Giả sử bạn bị kẹt trong thang máy cùng người nổi tiếng bạn thích nhất suốt ba mươi phút!",
-        mood: "surprised",
-        blush: true,
-        follow_up_en: "How would you break the ice without sounding awkward?",
-        follow_up_vi: "Bạn sẽ mở lời phá tan bầu không khí ngượng ngùng thế nào?",
-        suggested_replies: ["I'd joke about the elevator music.", "I'd just smile and ask how their day is."],
-        vocab: [
-          { word: "get stuck", meaning_vi: "bị mắc kẹt" },
-          { word: "break the ice", meaning_vi: "phá vỡ sự ngại ngùng ban đầu" }
-        ]
-      }
-    ];
-
-    const DEMO_ROLEPLAYS = [
-      {
-        reply_en: "Welcome to Reef Coffee! What can I get started for you today? Iced latte or cold brew?",
-        meaning_vi: "Chào mừng đến Reef Coffee! Hôm nay mình pha gì cho bạn nhé? Latte đá hay cold brew?",
+        topic: "Coffee & Drinks",
+        reply_en: "Quick daily topic: what's your go-to drink order when you walk into a cafe?",
+        meaning_vi: "Chủ đề hằng ngày nè: bước vô quán cà phê là bạn hay gọi món ruột nào nhất?",
         mood: "happy",
         blush: false,
-        follow_up_en: "Try ordering your favorite drink in natural American English!",
-        follow_up_vi: "Thử gọi món nước bạn thích bằng tiếng Anh-Mỹ tự nhiên xem nào!",
-        suggested_replies: ["Can I get an iced latte, less sweet?", "I'll have a medium cold brew, please."],
-        vocab: [
-          { word: "get started for you", meaning_vi: "phục vụ / làm món gì cho bạn" },
-          { word: "cold brew", meaning_vi: "cà phê ủ lạnh" }
-        ]
+        follow_up_en: "Are you team super sweet or barely-any-sugar?",
+        follow_up_vi: "Bạn thuộc team hảo ngọt hay ít đường nha?",
+        suggested_replies: ["Iced milk coffee, less sweet!", "Matcha latte with oat milk."],
+        vocab: [{ word: "go-to drink", meaning_vi: "thức uống ruột hay gọi nhất" }]
       },
       {
-        reply_en: "Hey! Sorry to bug you, I think I'm totally lost. Is the subway station around the corner?",
-        meaning_vi: "Này! Xin lỗi làm phiền bạn, hình như tớ bị lạc mất rồi. Ga tàu điện ngầm có ở ngay góc đường không?",
+        topic: "Daily Habits",
+        reply_en: "Honest question! Are you a total night owl, or do you actually enjoy waking up early?",
+        meaning_vi: "Hỏi thiệt nha! Bạn là cú đêm chính hiệu hay thực sự thích dậy sớm?",
         mood: "curious",
-        blush: true,
-        follow_up_en: "Pretend you're a local—give me quick directions!",
-        follow_up_vi: "Đóng vai người bản địa và chỉ đường nhanh cho tớ nhé!",
-        suggested_replies: ["Go straight two blocks, then turn left.", "Yep, it's right across from the bank!"],
-        vocab: [
-          { word: "Sorry to bug you", meaning_vi: "Xin lỗi vì làm phiền bạn" },
-          { word: "around the corner", meaning_vi: "ngay góc đường, rất gần đây" }
-        ]
-      }
-    ];
-
-    const DEMO_QUIZZES = [
-      {
-        reply_en: "Pop quiz time! If an American friend says, 'I'm down for pizza,' what do they mean?",
-        meaning_vi: "Giờ đố nhanh nè! Nếu một người bạn Mỹ nói 'I'm down for pizza', ý họ là gì?",
-        mood: "wink",
         blush: false,
-        follow_up_en: "Option A: They're sad. Option B: They're totally in! Which one is it?",
-        follow_up_vi: "A: Họ đang buồn. B: Họ hoàn toàn đồng ý đi ăn! Bạn chọn đáp án nào?",
-        suggested_replies: ["Definitely Option B, they're in!", "It means they want pizza too!"],
-        vocab: [
-          { word: "be down for", meaning_vi: "hào hứng, đồng ý tham gia" },
-          { word: "pop quiz", meaning_vi: "bài kiểm tra/đố bất ngờ" }
-        ]
+        follow_up_en: "What usually keeps you up past midnight?",
+        follow_up_vi: "Thường chuyện gì hay làm bạn thức quá nửa đêm nè?",
+        suggested_replies: ["Total night owl, scrolling my phone!", "I'm an early bird for sure."],
+        vocab: [{ word: "night owl", meaning_vi: "cú đêm, người hay thức khuya" }]
       },
       {
-        reply_en: "Quick challenge! Someone tells you, 'Break a leg!' right before your presentation. Are they being mean?",
-        meaning_vi: "Thử thách nhanh! Ai đó nói 'Break a leg!' ngay trước buổi thuyết trình của bạn. Họ đang nói xấu hay chúc may mắn?",
-        mood: "curious",
-        blush: true,
-        follow_up_en: "What does 'Break a leg' actually mean in American English?",
-        follow_up_vi: "'Break a leg' thực sự có nghĩa là gì trong tiếng Anh-Mỹ?",
-        suggested_replies: ["No, it means Good luck!", "It's a fun way to wish someone luck."],
-        vocab: [
-          { word: "Break a leg", meaning_vi: "Chúc may mắn nhé!" },
-          { word: "presentation", meaning_vi: "buổi thuyết trình" }
-        ]
-      }
-    ];
-
-    const DEMO_IDIOMS = [
-      {
-        reply_en: "Today's idiom is 'piece of cake'! It means something is super easy to do.",
-        meaning_vi: "Thành ngữ hôm nay là 'piece of cake'! Nghĩa là việc gì đó dễ ợt luôn.",
+        topic: "Hobbies & Fun",
+        reply_en: "Random hobby time! If you suddenly had five extra free hours every week, what new skill would you learn?",
+        meaning_vi: "Chủ đề sở thích nè! Nếu mỗi tuần tự nhiên có thêm 5 tiếng rảnh, bạn muốn học kỹ năng mới nào?",
         mood: "proud",
         blush: true,
-        follow_up_en: "What's one skill that feels like a piece of cake for you?",
-        follow_up_vi: "Có kỹ năng nào mà với bạn dễ như trở bàn tay không?",
-        suggested_replies: ["Cooking instant noodles is a piece of cake!", "Riding a bike is a piece of cake for me."],
-        vocab: [
-          { word: "piece of cake", meaning_vi: "dễ như ăn bánh, dễ ợt" }
-        ]
-      },
-      {
-        reply_en: "Love this one: 'hit the hay'! Americans say it when they're ready to go to sleep.",
-        meaning_vi: "Tớ cực thích cụm này: 'hit the hay'! Người Mỹ nói vậy khi họ chuẩn bị đi ngủ.",
-        mood: "wink",
-        blush: false,
-        follow_up_en: "What time do you usually hit the hay on weeknights?",
-        follow_up_vi: "Thường mấy giờ bạn lên giường đi ngủ vào các tối trong tuần?",
-        suggested_replies: ["I usually hit the hay around 11 PM.", "I'm a night owl, so after midnight!"],
-        vocab: [
-          { word: "hit the hay", meaning_vi: "đi ngủ" },
-          { word: "weeknights", meaning_vi: "các buổi tối trong tuần" }
-        ]
+        follow_up_en: "What's been stopping you from trying it so far?",
+        follow_up_vi: "Trước giờ điều gì làm bạn chưa bắt đầu thử học món đó?",
+        suggested_replies: ["I'd love to learn photography!", "Probably playing the guitar or cooking."],
+        vocab: [{ word: "pick up a skill", meaning_vi: "học thêm một kỹ năng mới" }]
       }
     ];
 
@@ -1103,7 +871,6 @@ Rules:
       speechRate: 1.0, // 0.5 | 0.75 | 1.0
       activeSpeechRate: 1.0,
       isListening: false,
-      trayOpen: false,
 
       // Animation state
       mouthOpenAmount: 0,
@@ -1125,24 +892,23 @@ Rules:
       speechTimers: [],
       translationRequestId: 0,
       aiRequestId: 0,
-      recentNewWords: [],
-      demoIndex: { whatif: 0, roleplay: 0, quiz: 0, idiom: 0, word: 0, ass: 0 },
+      recentTopics: [],
+      demoIndex: { topic: 0, ass: 0 },
 
       lastRecord: {
-        replyEn: "Hey buddy! Ready for a fun US English chat? Ask me anything or tap my head for a wild What-If!",
-        meaningVi: "Này bạn ơi! Sẵn sàng tán gẫu tiếng Anh-Mỹ vui nhộn chưa? Hỏi tớ bất cứ gì hoặc chạm đầu tớ để nhận tình huống giả định nhé!",
+        replyEn: "Hey buddy! Ready to practice American English? Tap my yellow belly for a random topic, or poke my head if you dare!",
+        meaningVi: "Này bạn ơi! Sẵn sàng luyện tiếng Anh-Mỹ chưa? Chạm vào bụng vàng của tớ để nhận một chủ đề bất kỳ, hoặc chọt đầu tớ nếu dám nha!",
         mood: "happy",
         blush: false,
         contextLabel: "Shelly · American English Buddy",
         wrapQuotes: true,
         naturalFix: "",
         fixNoteVi: "",
-        followUpEn: "What if you could speak any language overnight—which one would you pick after English?",
-        followUpVi: "Giả sử sau một đêm bạn nói thành thạo bất kỳ ngôn ngữ nào—sau tiếng Anh bạn sẽ chọn tiếng gì?",
-        suggestedReplies: ["I'd pick Japanese!", "What about Spanish?"],
+        followUpEn: "What's been the highlight of your day so far?",
+        followUpVi: "Điều thú vị nhất trong ngày hôm nay của bạn đến giờ là gì?",
+        suggestedReplies: ["I had really good coffee!", "Just relaxing and chatting with you."],
         vocab: [
-          { word: "What-If", meaning_vi: "tình huống giả định" },
-          { word: "overnight", meaning_vi: "chỉ sau một đêm" }
+          { word: "highlight", meaning_vi: "điểm sáng, điều nổi bật nhất" }
         ]
       }
     };
@@ -1255,7 +1021,6 @@ Rules:
       followupEn: document.getElementById("followup-en"),
       followupVi: document.getElementById("followup-vi"),
       suggestedRepliesRow: document.getElementById("suggested-replies-row"),
-      shellChipTray: document.getElementById("shell-chip-tray"),
       touchHintPill: document.getElementById("touch-hint-pill"),
       modeAsk: document.getElementById("mode-ask"),
       modeAss: document.getElementById("mode-ass"),
@@ -1401,8 +1166,8 @@ Rules:
       els.btnResetChat.classList.add("hidden");
       cancelCurrentSpeech();
       renderResponseCard({
-        replyEn: "Fresh start! Ask me anything, or tap my head for a brand-new What-If scenario!",
-        meaningVi: "Bắt đầu cuộc trò chuyện mới nào! Hỏi tớ bất cứ gì, hoặc chạm đầu tớ để nhận tình huống giả định mới toanh nhé!",
+        replyEn: "Fresh start! Ask me anything, or tap my yellow belly for a random topic!",
+        meaningVi: "Bắt đầu cuộc trò chuyện mới nào! Hỏi tớ bất cứ gì, hoặc chạm bụng vàng để nhận một chủ đề bất kỳ nhé!",
         mood: "happy",
         blush: true,
         contextLabel: "New Chat · Ready",
@@ -1461,7 +1226,7 @@ Rules:
           setStatus("ASS · Shelly Sassy", "bg-rose-400");
         }
       } else {
-        els.textInput.placeholder = "Ask Shelly anything or answer her What-If...";
+        els.textInput.placeholder = "Ask Shelly anything or tap her yellow belly...";
         els.contextBadge.className = "inline-block w-1.5 h-1.5 rounded-full bg-cyan-300";
         clearAssIdleTimer();
         applyExpression("happy", modeChanged);
@@ -1473,9 +1238,9 @@ Rules:
             blush: true,
             contextLabel: "💬 ASK · Friendly Buddy",
             wrapQuotes: true,
-            followUpEn: "Ask me anything, or tap my head for a fun What-If scenario!",
-            followUpVi: "Hỏi tớ bất cứ điều gì, hoặc chạm đầu tớ để nhận một tình huống giả định vui nhé!",
-            suggestedReplies: ["Give me a fun What-If!", "How's your day going, Shelly?"],
+            followUpEn: "Ask me anything, or tap my yellow belly for a random topic!",
+            followUpVi: "Hỏi tớ bất cứ điều gì, hoặc chạm bụng vàng của tớ để nhận một chủ đề bất kỳ nhé!",
+            suggestedReplies: ["How's your day going, Shelly?", "What's your favorite food?"],
             vocab: [{ word: "back to normal", meaning_vi: "trở lại bình thường dễ thương rồi nè" }]
           }, { speak: false });
           setStatus("Ready (en-US)", "bg-emerald-400");
@@ -1523,18 +1288,6 @@ Rules:
       } else {
         els.thinkingRow.classList.add("hidden");
         els.bubbleContent.classList.remove("opacity-45");
-      }
-    }
-
-    function toggleShellTray(forceState) {
-      const next = typeof forceState === "boolean" ? forceState : !state.trayOpen;
-      state.trayOpen = next;
-      if (next) {
-        els.shellChipTray.classList.remove("hidden");
-        els.touchHintPill.classList.add("hidden");
-      } else {
-        els.shellChipTray.classList.add("hidden");
-        els.touchHintPill.classList.remove("hidden");
       }
     }
 
@@ -2490,7 +2243,7 @@ Rules:
           audioUrl: SASSY_AUDIO_MAP.wildcard,
           followUpEn: "Seriously, do I have to do EVERYTHING for you today?",
           followUpVi: "Hỏi thiệt nha, bữa nay cái gì cũng bắt con rùa làm hết giùm bạn luôn hả?",
-          suggestedReplies: ["Haha sorry Shelly!", "Okay, ask me a What-If instead!"],
+          suggestedReplies: ["Haha sorry Shelly!", "Okay, pick a random topic instead!"],
           vocab: [
             { word: "use your eyes", meaning_vi: "tự mở mắt ra nhìn giùm cái đi nha" },
             { word: "look it up", meaning_vi: "tự tra cứu trên mạng đi nè" }
@@ -2517,7 +2270,7 @@ Rules:
           audioUrl: SASSY_AUDIO_MAP.wildcard2,
           followUpEn: "Can you ask me ONE normal question — just one?!",
           followUpVi: "Hỏi tui ĐÚNG MỘT câu bình thường được hông — một câu thôi á?!",
-          suggestedReplies: ["Alright alright, my bad!", "Tell me a fun What-If!"],
+          suggestedReplies: ["Alright alright, my bad!", "Give me a random topic!"],
           vocab: [
             { word: "give me a break", meaning_vi: "tha cho tui đi, bớt hỏi giùm cái" },
             { word: "too many", meaning_vi: "quá trời nhiều luôn" }
@@ -2727,9 +2480,9 @@ Rules:
         };
       }
 
-      // Ask mode demo response with a lively hypothetical follow-up
-      const nextWhatIf = DEMO_WHATIF_SCENARIOS[state.demoIndex.whatif % DEMO_WHATIF_SCENARIOS.length];
-      state.demoIndex.whatif++;
+      // Ask mode demo response with a lively random topic follow-up
+      const nextTopic = DEMO_RANDOM_TOPICS[state.demoIndex.topic % DEMO_RANDOM_TOPICS.length];
+      state.demoIndex.topic++;
 
       if (/\b(hi|hello|hey)\b/i.test(lower)) {
         return {
@@ -2738,9 +2491,9 @@ Rules:
           mood: "happy",
           blush: true,
           contextLabel: "💬 ASK · Demo Mode",
-          followUpEn: nextWhatIf.follow_up_en,
-          followUpVi: nextWhatIf.follow_up_vi,
-          suggestedReplies: nextWhatIf.suggested_replies,
+          followUpEn: nextTopic.reply_en,
+          followUpVi: nextTopic.meaning_vi,
+          suggestedReplies: nextTopic.suggested_replies,
           vocab: [{ word: "hang out", meaning_vi: "trò chuyện, đi chơi cùng nhau" }]
         };
       }
@@ -2751,10 +2504,10 @@ Rules:
         mood: "wink",
         blush: true,
         contextLabel: "💬 ASK · Demo Mode",
-        followUpEn: nextWhatIf.reply_en,
-        followUpVi: nextWhatIf.meaning_vi,
-        suggestedReplies: nextWhatIf.suggested_replies,
-        vocab: nextWhatIf.vocab
+        followUpEn: nextTopic.reply_en,
+        followUpVi: nextTopic.meaning_vi,
+        suggestedReplies: nextTopic.suggested_replies,
+        vocab: nextTopic.vocab
       };
     }
 
@@ -2764,7 +2517,6 @@ Rules:
     async function submitUserTurn(rawInput) {
       const text = String(rawInput || "").trim();
       const isAss = state.mode === "ass";
-      toggleShellTray(false);
       clearAssIdleTimer();
 
       if (!text) {
@@ -2849,7 +2601,7 @@ Rules:
              - Answer the user's message directly and warmly in 1-2 natural everyday American English sentences.
              - Give a warm, friendly Vietnamese translation WITH FULL UTF-8 DIACRITICS in meaning_vi and follow_up_vi.
              - ALWAYS pick a friendly mood ("happy", "wink", "surprised", "curious", or "proud") — NEVER "grumpy"!
-             - Highlight 1-3 useful phrases in vocab and ask an engaging follow-up question or fun What-If twist in follow_up_en.
+             - Highlight 1-3 useful phrases in vocab and ask an engaging, natural follow-up question in follow_up_en.
              - ALWAYS set sassy_clip to "none" and input_language to "en" or "vi" in ASK mode.`;
 
         const aiResult = await callGeminiStructured(text, directive, isAss ? "ass" : "ask");
@@ -2992,161 +2744,215 @@ Rules:
     }
 
     // =========================================================================
-    // Quick Actions (What-If / Roleplay / Quiz / Idiom / New Word) & Head Tap
+    // Interactive Canvas: Yellow Belly (Random Topic) & Head Poke (Angry ASS!)
     // =========================================================================
-    async function triggerQuickAction(actionType) {
-      unlockIOSAudio();
-      if (state.isListening || state.isThinking) return;
-      toggleShellTray(false);
+    const HEAD_POKE_ANGRY_REPLIES = [
+      {
+        replyEn: "Hey!! Hands off my head! You just made me mad — welcome to ASS mode! Now what do you want?!",
+        meaningVi: "Nè!! Bỏ tay khỏi đầu tui liền! Chọt đầu làm tui nổi quạu rồi đó — chào mừng tới chế độ ASS! Giờ muốn hỏi gì nói lẹ đi?!",
+        followUpEn: "Go ahead, bug me with a question if you dare!",
+        followUpVi: "Ngon thì hỏi câu gì thử coi nào!",
+        suggestedReplies: ["Sorry Shelly, don't be mad!", "How's the weather today?"],
+        vocab: [
+          { word: "hands off", meaning_vi: "bỏ tay ra liền, đừng có đụng vô" },
+          { word: "make someone mad", meaning_vi: "chọc cho ai đó nổi giận" }
+        ]
+      },
+      {
+        replyEn: "Ow! Stop poking my head! That's it, nice Shelly is GONE — you're stuck with grumpy ASS Shelly now!",
+        meaningVi: "Á! Đừng có chọt đầu tui nữa! Hết nhịn nổi rồi, Shelly dễ thương đi nghỉ mát rồi — giờ chịu trận với Shelly cục súc chế độ ASS đi nha!",
+        followUpEn: "You happy now? Say something worth my time!",
+        followUpVi: "Vừa lòng bạn chưa? Nói gì ra hồn chút coi!",
+        suggestedReplies: ["Oops, my bad Shelly!", "What time is it?"],
+        vocab: [
+          { word: "that's it", meaning_vi: "tới giới hạn rồi đó, hết chịu nổi rồi" },
+          { word: "stuck with", meaning_vi: "phải chịu trận, kẹt chung với" }
+        ]
+      },
+      {
+        replyEn: "Seriously?! Who pokes a turtle on the head?! Congratulations, you just flipped my ASS switch!",
+        meaningVi: "Thiệt luôn hả trời?! Ai đời đi chọt đầu con rùa vậy?! Chúc mừng nha, bạn vừa bật công tắc cục súc ASS của tui lên rồi đó!",
+        followUpEn: "Don't just stare at me — talk!",
+        followUpVi: "Đừng có đứng trố mắt nhìn tui nữa — nói đi!",
+        suggestedReplies: ["Chill out, Shelly!", "Am I handsome?"],
+        vocab: [
+          { word: "flip a switch", meaning_vi: "bật công tắc (đổi thái độ cái rụp)" },
+          { word: "stare at", meaning_vi: "nhìn chằm chằm vào" }
+        ]
+      }
+    ];
+    let headPokeReplyIdx = 0;
 
-      setMode("ask", true);
+    function pickFreshRandomTopic() {
+      const available = RANDOM_TOPIC_POOL.filter((t) => !state.recentTopics.includes(t));
+      const pool = available.length > 0 ? available : RANDOM_TOPIC_POOL;
+      const chosen = pool[Math.floor(Math.random() * pool.length)];
+      state.recentTopics.push(chosen);
+      if (state.recentTopics.length > 8) state.recentTopics.shift();
+      return chosen;
+    }
+
+    async function triggerRandomTopicQuestion() {
+      if (state.isListening || state.isThinking) return;
+      const isAss = state.mode === "ass";
+      clearAssIdleTimer();
       state.turnCount++;
 
-      const recentWordsNote = state.recentNewWords.length > 0
-        ? ` Do NOT repeat any of these recent words: ${state.recentNewWords.slice(-12).join(", ")}.`
-        : "";
+      const chosenTopic = pickFreshRandomTopic();
 
-      const actionMeta = {
-        whatif: {
-          label: "🎲 AI What-If Scenario",
-          thinking: "Inventing a What-If...",
-          prompt: "Invent a brand-new, imaginative, funny hypothetical 'What if...?' scenario for an everyday English learner! Keep the setup punchy (1-2 short sentences in reply_en) and ask an engaging question in follow_up_en.",
-          demoBank: DEMO_WHATIF_SCENARIOS
-        },
-        roleplay: {
-          label: "🎭 Mini US Roleplay",
-          thinking: "Setting up roleplay...",
-          prompt: "Start a fun, realistic 1-turn American English mini roleplay (like a coffee shop, airport check-in, tech store, or meeting a friendly neighbor). Speak your opening character line in reply_en and prompt the user how to respond in follow_up_en.",
-          demoBank: DEMO_ROLEPLAYS
-        },
-        quiz: {
-          label: "🧩 US English Quiz",
-          thinking: "Creating a quick quiz...",
-          prompt: "Give the user a super fun 1-question American English slang, phrasal verb, or everyday expression quiz with 2 choices (A or B) so they can answer right away!",
-          demoBank: DEMO_QUIZZES
-        },
-        idiom: {
-          label: "💡 American Idiom",
-          thinking: "Picking a cool idiom...",
-          prompt: "Teach one super useful everyday American English idiom with a fun short explanation in reply_en, put the idiom in vocab, and ask a personal question using that idiom in follow_up_en.",
-          demoBank: DEMO_IDIOMS
-        },
-        word: {
-          label: "🐚 Daily US Word",
-          thinking: "Picking a daily word...",
-          prompt: `DAILY NEW WORD MODE (Saigon Southern Vietnamese warmth):
-             1) Pick ONE super common, practical, everyday American English word or daily-life phrase that real Americans use every single day (about coffee/food, friends, work, mood, commuting, relaxing, shopping — NEVER rare, archaic, or obscure dictionary words!).${recentWordsNote}
-             2) In reply_en: Introduce the word brightly and give 1 short, natural everyday example sentence using it (1-2 short sentences total, no emojis).
-             3) In meaning_vi, vocab[].meaning_vi, and follow_up_vi: Write in warm, affectionate Southern Vietnamese — Saigon style (tiếng Việt miền Nam Sài Gòn thân thương, gần gũi, dễ thương như bạn bè Sài Gòn: dùng tự nhiên các từ như "nè", "nha", "á", "quá trời", "hông", "bồ/mình", "đã lắm", "dễ thương"... — luôn giải thích nghĩa rõ ràng, chính xác, đời thường).
-             4) Put the featured daily word first in vocab with its clear, warm Southern Vietnamese meaning in meaning_vi (NEVER leave meaning_vi blank or generic!).
-             5) In follow_up_en: Ask a short, friendly daily-life question using that word so the user can practice right away, plus 2 natural suggested_replies.`,
-          demoBank: DEMO_DAILY_WORDS
-        }
-      }[actionType];
+      const renderDemoTopic = (fallbackNote = "") => {
+        const idx = state.demoIndex.topic % DEMO_RANDOM_TOPICS.length;
+        state.demoIndex.topic++;
+        const sample = DEMO_RANDOM_TOPICS[idx];
+        const replyEn = isAss
+          ? `Ugh, fine, stop poking my belly! Let's talk about ${sample.topic.toLowerCase()} then: ${sample.reply_en.replace(/^[^!?]*[!?]\s*/, "")}`
+          : sample.reply_en;
+        const meaningVi = isAss
+          ? `Trời ơi, thôi đừng chọt bụng tui nữa! Nói chủ đề ${sample.topic} cho xong nè: ${sample.meaning_vi}${fallbackNote ? " " + fallbackNote : ""}`
+          : `${sample.meaning_vi}${fallbackNote ? " " + fallbackNote : ""}`;
 
-      if (!actionMeta) return;
-
-      const renderDemoSample = (prefixSuffix) => {
-        const idx = state.demoIndex[actionType] % actionMeta.demoBank.length;
-        state.demoIndex[actionType]++;
-        const sample = actionMeta.demoBank[idx];
-        if (actionType === "word" && sample.word) {
-          state.recentNewWords.push(sample.word);
-        }
         renderResponseCard({
-          replyEn: sample.reply_en,
-          meaningVi: prefixSuffix ? `${sample.meaning_vi} ${prefixSuffix}` : sample.meaning_vi,
-          mood: sample.mood,
-          blush: sample.blush,
-          contextLabel: `${actionMeta.label} (${prefixSuffix ? "Fallback" : "Demo"})`,
+          replyEn,
+          meaningVi,
+          mood: isAss ? "grumpy" : sample.mood,
+          blush: isAss ? false : sample.blush,
+          contextLabel: isAss
+            ? `😤 ASS · Topic: ${sample.topic}${fallbackNote ? " (Fallback)" : " (Demo)"}`
+            : `💛 Topic: ${sample.topic}${fallbackNote ? " (Fallback)" : " (Demo)"}`,
           wrapQuotes: true,
           followUpEn: sample.follow_up_en,
           followUpVi: sample.follow_up_vi,
           suggestedReplies: sample.suggested_replies,
           vocab: sample.vocab
-        }, { speak: true, includeFollowUp: actionType !== "word" });
+        }, { speak: true, includeFollowUp: false });
+        if (isAss) resetAssIdleTimer();
       };
 
       if (!state.apiKey) {
-        setThinkingState(true, actionMeta.thinking);
-        await new Promise((r) => setTimeout(r, 340));
+        setThinkingState(true, isAss ? "Picking a grumpy topic..." : "Picking a random topic...");
+        await new Promise((r) => setTimeout(r, 320));
         setThinkingState(false);
-        renderDemoSample("");
+        renderDemoTopic("");
         return;
       }
 
-      setThinkingState(true, actionMeta.thinking);
+      setThinkingState(true, isAss ? "Shelly Sassy picking topic..." : "Picking a random topic...");
       try {
-        const userTriggerMsg = actionType === "word"
-          ? `Give me one fresh, super useful everyday American English word with a warm Saigon Southern Vietnamese explanation!${recentWordsNote}`
-          : `Start a fresh ${actionType} prompt now! Make it different from earlier turns.`;
+        const recentNote = state.recentTopics.length > 1
+          ? ` Avoid repeating these recent topics: ${state.recentTopics.slice(0, -1).join(", ")}.`
+          : "";
 
-        const aiResult = await callGeminiStructured(userTriggerMsg, actionMeta.prompt);
+        const topicDirective = isAss
+          ? `RANDOM TOPIC QUESTION — ASS MODE (SHELLY SASSY, GRUMPY & GLOOMY):
+             The user just tapped your yellow belly to get a random conversation topic!
+             - Topic to ask about: "${chosenTopic}".${recentNote}
+             - Act annoyed/grumpy/gloomy that they poked your belly, yet STILL ask them ONE punchy, fun, relatable question about "${chosenTopic}" in natural everyday American English (1-2 short sentences in reply_en).
+             - ALWAYS set mood to "grumpy", blush to false, sassy_clip to "none", and input_language to "en".
+             - Write meaning_vi and follow_up_vi in hilariously grumpy Saigon Southern Vietnamese WITH FULL UTF-8 DIACRITICS.
+             - Put a short grumpy follow-up prompt in follow_up_en, 2 short suggested_replies, and 1-2 useful English phrases in vocab.`
+          : `RANDOM TOPIC QUESTION — ASK MODE (FRIENDLY, WARM SHELLY):
+             The user just tapped your yellow belly to get a random everyday conversation topic!
+             - Topic to ask about: "${chosenTopic}".${recentNote}
+             - Ask the user ONE fun, engaging, everyday American English conversation question about "${chosenTopic}" (1-2 crisp, natural sentences in reply_en, no emojis).
+             - Pick a cheerful mood ("happy", "curious", "wink", "surprised", or "proud") — NEVER "grumpy"!
+             - Write warm, natural Vietnamese WITH FULL UTF-8 DIACRITICS in meaning_vi, follow_up_vi, and vocab[].meaning_vi.
+             - Put a short bonus question in follow_up_en, 2 easy tappable suggested_replies, and 1-2 useful daily phrases in vocab.
+             - ALWAYS set sassy_clip to "none" and input_language to "en".`;
+
+        const aiResult = await callGeminiStructured(
+          `Start a fresh random conversation question about: ${chosenTopic}`,
+          topicDirective,
+          isAss ? "ass" : "ask"
+        );
         if (!aiResult) return;
         setThinkingState(false);
 
-        if (actionType === "word" && Array.isArray(aiResult.vocab) && aiResult.vocab[0]?.word) {
-          state.recentNewWords.push(aiResult.vocab[0].word);
-          if (state.recentNewWords.length > 20) state.recentNewWords.shift();
-        }
-
         renderResponseCard({
           ...aiResult,
-          contextLabel: `${actionMeta.label} · Flash`,
+          mood: isAss ? "grumpy" : (aiResult.mood === "grumpy" ? "happy" : aiResult.mood),
+          blush: isAss ? false : aiResult.blush,
+          contextLabel: isAss ? "😤 ASS · Random Topic" : "💛 Random Topic · Flash",
           wrapQuotes: true
-        }, { speak: true, includeFollowUp: actionType !== "word" });
+        }, { speak: true, includeFollowUp: false });
+        if (isAss) resetAssIdleTimer();
       } catch (err) {
         setThinkingState(false);
-        renderDemoSample(`(Demo fallback: ${err.message})`);
+        renderDemoTopic(`(Demo fallback: ${err.message})`);
       }
     }
 
-    // =========================================================================
-    // Canvas Hit-Zone Detection: Head (Mood & What-If) vs Shell (Quick Chip Tray)
-    // =========================================================================
+    function triggerHeadPokeAngry() {
+      // Cancel any ongoing friendly AI call immediately so anger takes over instantly
+      state.aiRequestId++;
+      if (state.isThinking) setThinkingState(false);
+      clearAssIdleTimer();
+
+      const wasAlreadyAss = state.mode === "ass";
+      if (wasAlreadyAss) {
+        // Already in ASS mode and poked on the head again -> unleash sassy MP3 clip!
+        unlockIOSAudio({ skipAudioUnlock: true });
+        triggerSassyClip("nonsense", "silly");
+        return;
+      }
+
+      // Immediately get angry and switch to ASS mode!
+      unlockIOSAudio();
+      setMode("ass", true);
+      applyExpression("grumpy", false);
+
+      const line = HEAD_POKE_ANGRY_REPLIES[headPokeReplyIdx % HEAD_POKE_ANGRY_REPLIES.length];
+      headPokeReplyIdx++;
+
+      renderResponseCard({
+        replyEn: line.replyEn,
+        meaningVi: line.meaningVi,
+        mood: "grumpy",
+        blush: false,
+        contextLabel: "💢 ASS · Head Poked! Angry Shelly",
+        wrapQuotes: true,
+        followUpEn: line.followUpEn,
+        followUpVi: line.followUpVi,
+        suggestedReplies: line.suggestedReplies,
+        vocab: line.vocab
+      }, { speak: true, includeFollowUp: false });
+      resetAssIdleTimer();
+    }
+
     function addTapEffect(x, y, type) {
       state.tapEffects.push({
         x,
         y,
-        type, // 'head' | 'shell'
+        type, // 'head-angry' | 'shell'
         life: 1.0
       });
     }
 
     function handleCanvasTap(event) {
-      unlockIOSAudio();
       if (state.isListening) return;
 
       const rect = els.canvas.getBoundingClientRect();
       const x = ((event.clientX - rect.left) / rect.width) * LOGICAL_W;
       const y = ((event.clientY - rect.top) / rect.height) * LOGICAL_H;
 
-      // Head center is around (120, 128), radius ~40x37
-      const headDx = (x - 120) / 45;
-      const headDy = (y - 126) / 42;
-      const hitHead = (headDx * headDx + headDy * headDy) <= 1.08;
+      // Head center is around (120, 128), ellipse ~44x38 -> tap head = INSTANT ANGRY ASS MODE!
+      const headDx = (x - 120) / 44;
+      const headDy = (y - 128) / 38;
+      const hitHead = (headDx * headDx + headDy * headDy) <= 1.05;
 
-      // Shell/body center is around (120, 180), radius ~52x44
-      const shellDx = (x - 120) / 58;
-      const shellDy = (y - 182) / 46;
-      const hitShell = !hitHead && (shellDx * shellDx + shellDy * shellDy) <= 1.15;
+      // Yellow belly / shell center is around (120, 184), ellipse ~48x38 -> tap yellow belly = Random Topic Question!
+      const bellyDx = (x - 120) / 48;
+      const bellyDy = (y - 184) / 38;
+      const hitBelly = !hitHead && (bellyDx * bellyDx + bellyDy * bellyDy) <= 1.18;
 
       if (hitHead) {
         state.boopPulse = 1.0;
-        const moods = ["happy", "wink", "surprised", "curious", "proud"];
-        const nextMood = moods[(moods.indexOf(state.mood) + 1) % moods.length];
-        applyExpression(nextMood, true);
-        addTapEffect(x, y, "head");
-        triggerQuickAction("whatif");
-      } else if (hitShell) {
+        addTapEffect(x, y, "head-angry");
+        triggerHeadPokeAngry();
+      } else if (hitBelly) {
+        unlockIOSAudio();
         state.shellPulse = 1.0;
         addTapEffect(x, y, "shell");
-        toggleShellTray();
-      } else {
-        // Gentle fallback outside exact hitbox: toggle shell tray
-        state.shellPulse = 0.7;
-        addTapEffect(x, y, "shell");
-        toggleShellTray();
+        triggerRandomTopicQuestion();
       }
     }
 
@@ -3387,9 +3193,9 @@ Rules:
       ctx.scale(1 + state.shellPulse * 0.05, 1 - state.shellPulse * 0.04);
 
       // Outer rim
-      ctx.fillStyle = state.trayOpen ? "#e0f2fe" : "#cbd5e1";
-      ctx.strokeStyle = state.trayOpen ? "#38bdf8" : "#0369a1";
-      ctx.lineWidth = state.trayOpen ? 3.1 : 2.6;
+      ctx.fillStyle = "#cbd5e1";
+      ctx.strokeStyle = "#0369a1";
+      ctx.lineWidth = 2.6;
       ctx.beginPath();
       ctx.ellipse(0, 0, 44, 38, 0, 0, Math.PI * 2);
       ctx.fill();
@@ -3498,8 +3304,8 @@ Rules:
       ctx.ellipse(-10, -20, 11, 5.5, -0.35, 0, Math.PI * 2);
       ctx.fill();
 
-      // Rosy blush cheeks
-      if (state.blush || state.boopPulse > 0.15) {
+      // Rosy blush cheeks (hide rosy blush when Shelly is grumpy/angry)
+      if ((state.blush || state.boopPulse > 0.15) && state.mood !== "grumpy") {
         ctx.fillStyle = "rgba(251, 113, 133, 0.58)";
         ctx.beginPath();
         ctx.ellipse(-22, 7, 7.2, 4.5, 0, 0, Math.PI * 2);
@@ -3721,23 +3527,26 @@ Rules:
         ctx.restore();
       }
 
-      // Tactile tap ripple / sparkle feedback
+      // Tactile tap ripple / sparkle / anger feedback
       for (let i = state.tapEffects.length - 1; i >= 0; i--) {
         const fx = state.tapEffects[i];
         ctx.save();
         ctx.globalAlpha = Math.max(0, fx.life);
         const radius = (1 - fx.life) * 34 + 6;
-        ctx.strokeStyle = fx.type === "head" ? "#fef08a" : "#bae6fd";
-        ctx.lineWidth = 2.4;
+        ctx.strokeStyle = fx.type === "head-angry" ? "#f87171" : "#fde047";
+        ctx.lineWidth = 2.6;
         ctx.beginPath();
         ctx.arc(fx.x, fx.y, radius, 0, Math.PI * 2);
         ctx.stroke();
 
-        if (fx.type === "head") {
+        ctx.font = "15px sans-serif";
+        if (fx.type === "head-angry") {
+          ctx.fillText("💢", fx.x - 16, fx.y - (1 - fx.life) * 28 - 8);
+          ctx.fillText("😤", fx.x + 8, fx.y - (1 - fx.life) * 20 - 4);
+        } else {
           ctx.fillStyle = "#fef08a";
-          ctx.font = "14px sans-serif";
-          ctx.fillText("✨", fx.x - 16, fx.y - (1 - fx.life) * 26 - 8);
-          ctx.fillText("✨", fx.x + 8, fx.y - (1 - fx.life) * 20 - 4);
+          ctx.fillText("✨", fx.x - 16, fx.y - (1 - fx.life) * 24 - 6);
+          ctx.fillText("✨", fx.x + 8, fx.y - (1 - fx.life) * 18 - 4);
         }
         ctx.restore();
       }
